@@ -1308,7 +1308,9 @@ Mode d'emploi complet, scénarios et codes de sortie : `tools/testbench/README.m
   changement, à la main comme à la release, seuls les scénarios qu'il concerne (`testbench.py select`, puis
   `testbench.py run --only 16,20,23` ; ⚠️ des chemins passés après `--` s'ajoutent au dossier entier, ils ne le
   remplacent pas). **Tout le banc seulement pour une refonte ou une modification majeure de l'app**, ou à la
-  demande (`-FullTests`, `run` sans filtre).
+  demande (`-FullTests`, `run` sans filtre). **Et jamais deux fois un scénario déjà passé sur ce code exact**
+  (2026-11-28) : `run --skip-passed` (toujours dans la porte de release) saute ce que `tools/testbench/passcache.py` a
+  noté comme passé avec la même empreinte (sources du client de test, hôte de test, cœur du banc, fichier du scénario).
 - **Règle** : toute nouvelle fonctionnalité desktop (ou tout bug corrigé) vient avec un **scénario** ; un bug produit
   connu non corrigé passe son scénario en `xfail` sur sa signature exacte, avec la cause, jamais en skip (un scénario
   ignoré fait échouer la porte).

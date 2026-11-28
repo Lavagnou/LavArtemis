@@ -36,6 +36,12 @@ les seuls scénarios que concernent les changements depuis ce tag (`last-release
 - le reste (Android, docs, installeur, le code du runner, couvert par `tests/`) ne lance rien ; aucun scénario
   concerné = la porte passe sans rien lancer.
 
+**Jamais deux fois ce qui est déjà passé** (règle de l'utilisateur, 2026-11-28). `--skip-passed` (que la release
+passe toujours, sauf `-FullTests`) saute chaque scénario déjà passé sur ce code exact : `passcache.py` note dans
+`testbench-reports/passed.json` (hors git) chaque scénario qui passe avec son empreinte — sources du client de test,
+`sunshine.exe` de test, cœur du banc (`client.py`, `hosts.py`, `conftest.py`, `helpers.py`, `fixtures/`…), fichier du
+scénario. Tout changement de l'un d'eux le fait rejouer ; un FLAKE n'est jamais noté. Tout `run` note ce qui passe.
+
 `python tools\testbench\testbench.py select` affiche le choix, fichier par fichier, sans rien lancer ;
 `run --only 16,20,23` lance ces scénarios-là seulement (des chemins passés après `--` s'ajouteraient au dossier entier).
 `local-release.ps1 -FullTests` lance tout le banc. `tests/test_selection.py` vérifie que chaque fichier d'`app/` du clone
