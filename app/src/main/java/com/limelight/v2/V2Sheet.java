@@ -182,6 +182,13 @@ public final class V2Sheet {
         View first = content.findViewWithTag(FIRST);
         if (first != null) {
             first.requestFocus();
+            // Opened by touch, that request does nothing (touch mode): the key that leaves touch mode focuses it
+            // (as V2GameMenu: never the backdrop, see below)
+            content.getViewTreeObserver().addOnTouchModeChangeListener(inTouchMode -> {
+                if (!inTouchMode && dialog.getCurrentFocus() == null) {
+                    first.requestFocus();
+                }
+            });
         }
         return dialog;
     }
@@ -206,10 +213,14 @@ public final class V2Sheet {
                 dialog.cancel();
             }
         });
+        // Clickable makes a view focusable (API 26+): the backdrop and the box would take the focus at the first
+        // d-pad press after a touch, drawn with Android's grey highlight (V2GameMenu, 2026-11-28)
+        root.setFocusable(false);
 
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClickable(true);
+        box.setFocusable(false);
         Ui.noClip(box);
         int boxBg = af ? th.bg : th.lit.card;
         if (af) {

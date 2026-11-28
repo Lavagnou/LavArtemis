@@ -370,10 +370,11 @@ public class GamepadNavigationTest {
         RuntimeEnvironment.setQualifiers(WIDE);
         HomeActivity a = Robolectric.buildActivity(HomeActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
-        focus(a.focusRows().get(0).get(1));
+        // the header row: [clair / sombre, Mes PC, Réglages]
+        focus(a.focusRows().get(0).get(2));
         a.rebuild();
         ShadowLooper.idleMainLooper();
-        assertSame(a.focusRows().get(0).get(1), focused(a));
+        assertSame(a.focusRows().get(0).get(2), focused(a));
     }
 
     @Test
@@ -466,5 +467,24 @@ public class GamepadNavigationTest {
                 collect(g.getChildAt(i), out);
             }
         }
+    }
+
+    @Test
+    public void theLightDarkButtonIsInTheHeaderRow() {
+        // User, 2026-11-28: the light / dark button could not be reached at the gamepad
+        RuntimeEnvironment.setQualifiers(WIDE);
+        HomeActivity a = Robolectric.buildActivity(HomeActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        List<View> head = a.focusRows().get(0);
+        assertEquals(3, head.size());
+        View mode = head.get(0);
+        assertTrue(mode.isFocusable());
+        focus(head.get(1));
+        press(a, KeyEvent.KEYCODE_DPAD_LEFT);
+        assertSame(mode, focused(a));
+        int before = V2Theme.load(a).mode;
+        press(a, KeyEvent.KEYCODE_BUTTON_A);
+        ShadowLooper.idleMainLooper();
+        assertNotEquals(before, V2Theme.load(a).mode);
     }
 }

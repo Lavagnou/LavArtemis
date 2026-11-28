@@ -68,6 +68,7 @@ public final class V2GameMenu {
         public boolean toTrackpad;
         public boolean micSent, micMuted;
         public boolean hudShown;
+        public boolean voiceShown;
     }
 
     /**
@@ -95,6 +96,10 @@ public final class V2GameMenu {
             case KEYBOARD:
                 return new Tile(ctx.getString(R.string.v2_menu_open_keyboard), ctx.getString(R.string.v2_short_keyboard), "", "",
                         R.drawable.v2_ic_m_keyboard, false, 1, action);
+            case VOICE:
+                return new Tile(ctx.getString(R.string.v2_menu_voice), ctx.getString(R.string.v2_menu_voice),
+                        ctx.getString(s.voiceShown ? R.string.v2_menu_voice_shown : R.string.v2_menu_voice_hidden), "",
+                        R.drawable.v2_ic_m_voice, false, 1, action);
             case MIC:
                 if (!s.micSent) {
                     return new Tile(ctx.getString(R.string.v2_more_mic_not_sent), ctx.getString(R.string.v2_more_mic),
@@ -119,13 +124,7 @@ public final class V2GameMenu {
         switch (m) {
             case CLIPBOARD: return R.drawable.v2_ic_m_clip;
             case SERVER_COMMANDS: return R.drawable.v2_ic_m_cmds;
-            case ZOOM: return R.drawable.v2_ic_m_zoom;
-            case VOICE: return R.drawable.v2_ic_m_mic;
             case VOICE_MOVE: return R.drawable.v2_ic_m_voice_move;
-            case ROTATE: return R.drawable.v2_ic_m_rotate;
-            case ON_SCREEN_CONTROLLER: return R.drawable.v2_ic_m_osc;
-            case SPECIAL_KEYS: return R.drawable.v2_ic_m_special_keys;
-            case FULL_KEYBOARD: return R.drawable.v2_ic_m_keyboard;
             case TOUCH_SENSITIVITY: return R.drawable.v2_ic_m_sens;
             case MENU_PILL: return R.drawable.v2_ic_m_menu;
             default: return R.drawable.v2_ic_m_custom;
@@ -166,6 +165,15 @@ public final class V2GameMenu {
         }
         if (first != null) {
             first.requestFocus();
+            // Opened by touch, the request above does nothing (touch mode): the first key that leaves touch mode
+            // gives the focus to that tile
+            final View start = first;
+            content.getViewTreeObserver().addOnTouchModeChangeListener(inTouchMode -> {
+                View f = dialog.getCurrentFocus();
+                if (!inTouchMode && (f == null || f.getTag(com.limelight.R.id.v2_menu_tile) == null)) {
+                    start.requestFocus();
+                }
+            });
         }
         return dialog;
     }
@@ -205,6 +213,11 @@ public final class V2GameMenu {
                 dialog.cancel();
             }
         });
+        // Clickable makes a view focusable (API 26+): opened by touch (no tile can take the focus in touch
+        // mode), the first d-pad press gave the focus to this full-screen veil, drawn with Android's grey
+        // focus highlight over the stream, and the tiles were out of reach (user, 2026-11-28). Only the tiles
+        // take the focus; the containers below are clickable to eat taps, never focusable either.
+        root.setFocusable(false);
         Ui.noClip(root);
         List<View> items = new ArrayList<>();
         // The hints bar (gamepad / keyboard) is drawn over the bottom of the screen: the grid and the
@@ -218,6 +231,7 @@ public final class V2GameMenu {
             LinearLayout panel = new LinearLayout(ctx);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setClickable(true);
+            panel.setFocusable(false);
             panel.setBackgroundColor(th.lit.band);
             LinearLayout head = new LinearLayout(ctx);
             head.setOrientation(LinearLayout.VERTICAL);
@@ -235,6 +249,8 @@ public final class V2GameMenu {
             panel.addView(head);
             panel.addView(HomeParts.ruleV(ctx, l, th.lit.bandLive), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(ctx, l, 3)));
             android.widget.ScrollView sv = new android.widget.ScrollView(ctx);
+            // Its rows take the focus, never the scroller itself (see root below)
+            sv.setFocusable(false);
             // Every row as tall as the tallest (« Quitter {jeu} » and its sub-line)
             LinearLayout rows = new EqualColumn(ctx);
             sv.addView(rows);
@@ -372,6 +388,7 @@ public final class V2GameMenu {
             }
             Dock dock = new Dock(ctx, fit.rows, (int) Math.ceil(fit.tile), px(ctx, l, 8), px(ctx, l, 108));
             dock.setClickable(true);
+            dock.setFocusable(false);
             dock.setBackground(rect(th.bg, pxf(ctx, l, 40), 0, 0));
             dock.setPadding(px(ctx, l, 16), px(ctx, l, 14), px(ctx, l, 16), px(ctx, l, 14));
             Ui.noClip(dock);
@@ -387,6 +404,7 @@ public final class V2GameMenu {
             LinearLayout section = new LinearLayout(ctx);
             section.setOrientation(LinearLayout.VERTICAL);
             section.setClickable(true);
+            section.setFocusable(false);
             Ui.noClip(section);
             LinearLayout head = new LinearLayout(ctx);
             head.setOrientation(LinearLayout.HORIZONTAL);
@@ -401,9 +419,12 @@ public final class V2GameMenu {
             wrap(w);
             head.addView(w);
             section.addView(head);
-            int cols = 3;
-            // Room for a tile's label and value (section width as laid out below, 3 columns, padding 18)
-            int sectionW = Math.min(px(ctx, l, 740), Ui.dp(ctx, l.widthDp - 32));
+            // The prototype's 3 columns; 10 tiles (« Bouton vocal » joined them on 2026-11-28, with « Quitter
+            // {jeu} ») take a fourth in landscape, where four rows leave the screen of a phone; the grid grows by a
+            // column's width, the tiles keep theirs (narrower, their labels would wrap and the rows grow)
+            int cols = tiles.size() > 9 && l.widthDp > l.heightDp ? 4 : 3;
+            // Room for a tile's label and value (section width as laid out below, `cols` columns, padding 18)
+            int sectionW = Math.min(px(ctx, l, 740 * cols / 3f), Ui.dp(ctx, l.widthDp - 32));
             int innerW = (sectionW - 2 * px(ctx, l, 12)) / cols - 2 * px(ctx, l, 18);
             // Every row of the grid as tall as the tallest tile (« Quitter {jeu} » and its sub-line)
             LinearLayout grid = new EqualColumn(ctx);
@@ -479,7 +500,7 @@ public final class V2GameMenu {
                     row.addView(new android.widget.Space(ctx), sp);
                 }
             }
-            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Math.min(px(ctx, l, 740), Ui.dp(ctx, l.widthDp - 32)),
+            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(sectionW,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
             root.addView(section, slp);
             // Prototype: translate(-50%, -54%), i.e. 4 % of its own height above the centre; never so

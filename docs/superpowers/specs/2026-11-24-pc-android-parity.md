@@ -74,14 +74,17 @@ s'ajoute ici comme écart.
   - **Toutes les tuiles ont la même taille** (règle de l'utilisateur, 2026-11-26) : Braise, rangées de même
     hauteur (la tuile la plus haute la donne) ; Affiche, lignes de même hauteur ; Ludique, tuiles de même taille.
     **Android fait** (`V2GameMenu.EqualColumn`, `GameMenuTileSizeTest`) ; PC et prototype : à vérifier de leur côté.
-  - Propre à une plateforme dans les tuiles : **Android** « Ouvrir le clavier » (le clavier de l'appareil, entre
-    le mode tactile et Micro) ; **PC** « Libérer la souris et le clavier » (entre Micro et Statistiques, version 89
+  - Propre à une plateforme dans les tuiles : **Android** « Ouvrir le clavier » (le clavier virtuel complet de
+    LavArtemis depuis le 2026-11-28, entre le mode tactile et Micro) et « Bouton vocal · Affiché / Masqué » (après
+    le clavier, 2026-11-28) ; **PC** « Libérer la souris et le clavier » (entre Micro et Statistiques, version 89
     de l'atelier). Le mode tactile n'apparaît que là où il change quelque chose (PC tactile ; Android hors écran
     externe).
   - **Plus**, entrées communes d'abord : Presse-papiers · Commandes du PC hôte (la liste `ServerCommand` de l'hôte ;
-    vide : « Aucune commande de serveur » et le même texte d'explication) · Zoom (Android : mode Zoom/Panoramique).
-    Puis Android : bouton vocal, le déplacer, pivoter, contrôleur à l'écran, touches spéciales, clavier virtuel
-    complet, sensibilité, pastille « Menu », entrées de la manette. PC, dans l'ordre de l'atelier : Plein écran /
+    vide : « Aucune commande de serveur » et le même texte d'explication). Puis Android : déplacer le bouton
+    vocal, sensibilité, pastille « Menu », entrées de la manette ; le 2026-11-28 l'utilisateur a retiré d'Android
+    pivoter, le mode Zoom/Panoramique, le contrôleur à l'écran, les touches spéciales et le clavier virtuel complet
+    (devenu la tuile « Ouvrir le clavier »). **Écart** : le PC garde son « Zoom · N % » (un autre réglage, le zoom
+    de l'image par Ctrl+Alt+Shift, pas un mode tactile). PC, dans l'ordre de l'atelier : Plein écran /
     fenêtre · Presse-papiers · Commandes du PC hôte · Zoom · Réduire la fenêtre · Capturer le clavier · Comportement
     de la souris (Bureau / Jeu, l'ex-« Mode de souris »). **Une icône devant chaque entrée de Plus**, comme les
     tuiles : trait de l'accent en Braise, pastille ronde en Ludique, aucune en Affiche.
@@ -121,7 +124,7 @@ s'ajoute ici comme écart.
 | Manettes : mapper SDL, deviner la disposition, manette en arrière-plan | Manettes : vibrations (+ repli sur l'appareil), Joy-Con, pilote USB, zone morte, capteurs, batterie… |
 | — | Débit sur réseau limité |
 | PC : trouver les PC (mDNS), détecter les connexions bloquées | **Zoom au pincement** (décision de l'utilisateur : pas sur PC), gestes à plusieurs doigts, sensibilités tactiles, pavé tactile Samsung |
-| Menu en jeu : Libérer la souris et le clavier, Capturer le clavier, Plein écran / fenêtre, Réduire la fenêtre, Comportement de la souris | Menu en jeu : Ouvrir le clavier (tuile) ; dans Plus : bouton vocal, pivoter, contrôleur à l'écran, touches spéciales, clavier virtuel complet, sensibilité, pastille « Menu » |
+| Menu en jeu : Libérer la souris et le clavier, Capturer le clavier, Plein écran / fenêtre, Réduire la fenêtre, Comportement de la souris | Menu en jeu : Ouvrir le clavier (le clavier virtuel complet) et Bouton vocal (tuiles) ; dans Plus : déplacer le bouton vocal, sensibilité, pastille « Menu » |
 | Créer un raccourci .art (menu d'une appli) | Image dans l'image, latence moyenne en fin de stream |
 | Avertissements de configuration | Retenir le zoom |
 | Mise à jour : pastille « Mise à jour » dans l'en-tête (pas de dialogue au démarrage) | Mise à jour : dialogue au démarrage |
@@ -419,10 +422,26 @@ par son propre passage (banc de test).
   (nouveau thème, rotation) garde le focus sur « Réglages » (A6) ; une rangée reconstruite (récent masqué, poll) garde
   la place du focus (V2) ; Mes PC s'ouvre sur la carte du PC affiché à l'accueil (M5).
 - **Dialogues** : Y / Menu ferme (O4, comme avant) ; Start = Retour ; même répétition 380 / 110 ms que les écrans (O3).
+  Android (2026-11-28) : seules les entrées prennent le focus, même ouvert au toucher (le voile prenait le focus).
+- **Menu en jeu sans micro envoyé** (2026-11-28) : « Envoyer mon micro au PC hôte » coupé, pas de tuile Micro (les
+  deux) ni Bouton vocal (Android) ; activé mais micro pas envoyé (hôte pas prêt) : Micro grisé « Micro non envoyé »,
+  comme avant.
 - **Répétition** : 380 ms puis 110 ms, la répétition du système ignorée ; diagonale = **vertical d'abord** (E3) ;
   relâcher une direction rend la répétition à celle encore tenue (E5, Android). Android : `DirRepeat` + `ui/DirKeys`
   (écrans et dialogues) ; le stick passe par la conversion du système en touches de croix (V7, vérifié).
 - **Les pastilles de la barre d'indications ne prennent jamais le focus** (un toucher les lance toujours).
+
+## 3 undecies. Accueil (2026-11-28, demandes de l'utilisateur, banc scénario 23)
+
+- **« Quitter » dans les options du jeu lancé dans Playnite ferme ce jeu seulement** (`/playnite-quit-game`),
+  Playnite Fullscreen reste ouvert : dialogue « Quitter {jeu} ? », « {jeu} sera fermé sur {PC}, Playnite Fullscreen
+  reste ouvert. Ce qui n'est pas sauvegardé sera perdu. », puis « Fermeture du jeu, retour à Playnite… » (ou
+  « Impossible de fermer le jeu dans Playnite »). Avant, il terminait la session et fermait les deux. Le « Quitter »
+  de la Scène termine toujours la session. Android `V2HostActivity.quitsGameOnly()` / `quitPlayniteGame()`, PC
+  `HomeView.quitsGameOnly()` / `AppModel::quitPlayniteGame()`.
+- **Le bouton clair / sombre est dans la grille de focus** de l'accueil, en tête de la rangée de l'en-tête : A change
+  le mode, Y (ou A maintenu, Android) ouvre le choix du thème côté Android. PC : la rangée est [clair / sombre,
+  Multi-écran, Mes PC, Réglages] (`nm`, `nx`, `nh`, `ns`) ; Android n'a pas de Multi-écran.
 
 ## 4. Ce qui reste
 

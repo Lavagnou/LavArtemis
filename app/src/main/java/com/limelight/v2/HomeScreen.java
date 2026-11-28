@@ -112,6 +112,12 @@ public final class HomeScreen {
     enum CardState { FIRSTRUN, SEARCHING, LOADING, OFFLINE_WAKE, OFFLINE_NO_MAC }
 
     static final int RECENTS_SHOWN = 6;
+    /**
+     * Covers the recents row shows: the prototype's 6 at least (the row scrolls on a narrow screen), more while
+     * they fit (HomeModel.RECENTS_MAX at most), so that « Tout voir » ends at the right edge (user, 2026-11-28:
+     * a wide console screen left an empty space after it). Measured on the scroller once laid out.
+     */
+    private int recentsShown = RECENTS_SHOWN;
 
     private final Context ctx;
     private final V2Theme th;
@@ -393,6 +399,15 @@ public final class HomeScreen {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.setMargins(-out, -ring, -out, -ring);
         page.addView(hs, rlp);
+        hs.addOnLayoutChangeListener((v, lft, tp, rgt, btm, ol, ot, or, ob) -> {
+            int fit = recentsFit(rgt - lft);
+            if (fit != recentsShown) {
+                recentsShown = fit;
+                if (state != null) {
+                    v.post(() -> bind(state));
+                }
+            }
+        });
         libTile = new LibTile(ctx, th, l);
         libTile.setOnClickListener(v -> actions.openLibrary());
 
@@ -603,7 +618,6 @@ public final class HomeScreen {
         }
         String[] modes = {ctx.getString(R.string.v2_mode_system), ctx.getString(R.string.v2_mode_light), ctx.getString(R.string.v2_mode_dark)};
         b.setContentDescription(ctx.getString(R.string.v2_theme_mode, modes[th.mode]));
-        b.setFocusable(false);
         b.setOnClickListener(v -> actions.cycleMode());
         b.setOnLongClickListener(v -> {
             actions.pickTheme();
@@ -957,7 +971,7 @@ public final class HomeScreen {
         }
         bindCards(cardApps, m, session, time, resumeText);
 
-        List<NvApp> rec = ready ? m.recents.subList(0, Math.min(RECENTS_SHOWN, m.recents.size())) : Collections.<NvApp>emptyList();
+        List<NvApp> rec = ready ? m.recents.subList(0, Math.min(recentsShown, m.recents.size())) : Collections.<NvApp>emptyList();
         boolean hasGames = ready && !m.games.isEmpty();
         Ui.setVisible(sectionRow, hasGames);
         Ui.setVisible(recentsScroll, hasGames);
@@ -1074,6 +1088,19 @@ public final class HomeScreen {
                 }
             }
         }
+    }
+
+    /** How many covers fill a scroller this wide, « Tout voir » last (the sizes bindRecents gives them) */
+    int recentsFit(int scrollerWidth) {
+        boolean af = th.isAffiche(), lu = th.isLudique();
+        float w = af ? 132 : (lu ? 124 : 120);
+        float grow = l.phone() ? 1.13f : 1f;
+        int cover = px(ctx, l, w * grow), lib = px(ctx, l, (af ? 200 : w) * grow);
+        int gap = px(ctx, l, af ? 18 : (lu ? 16 : 14));
+        int room = scrollerWidth - recentsRow.getPaddingLeft() - recentsRow.getPaddingRight() - lib;
+        // each cover takes its width and the gap after it, « Tout voir » the rest
+        int fit = room <= 0 ? 0 : room / (cover + gap);
+        return Math.max(RECENTS_SHOWN, Math.min(HomeModel.RECENTS_MAX, fit));
     }
 
     private void bindRecents(List<NvApp> apps, HomeModel m, int total) {
@@ -1249,11 +1276,12 @@ public final class HomeScreen {
         } else {
             hints.setVisibility(View.GONE);
         }
-        // A phone: the page reaches the bottom of the screen, where the hints bar is drawn; while it shows,
-        // the page keeps its height free (« Tout voir », the last cover, the state card were under it)
+        // A phone: the page reaches the bottom of the screen, where the hints bar is drawn; the page keeps its
+        // height free (« Tout voir », the last cover, the state card were under it), at touch too: reserved only
+        // while the bar showed, the whole page moved by that height when the gamepad took over (user,
+        // 2026-11-28, AYN Odin 2 Portal; HomeScreenshotTest.switchingToTheGamepadKeepsTheCardsInPlace)
         if (l.phone()) {
-            int reserve = hints.getVisibility() == View.VISIBLE
-                    ? HintsBar.reservedHeight(ctx, th, l.tablet() ? l.k : Math.max(0.85f, l.k)) : 0;
+            int reserve = HintsBar.reservedHeight(ctx, th, l.tablet() ? l.k : Math.max(0.85f, l.k));
             page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), pageBottom + reserve);
         }
         root.invalidate();
@@ -1262,12 +1290,15 @@ public final class HomeScreen {
     // ---- focus ---------------------------------------------------------------------------------------
 
     /**
-     * The prototype's grid: [Mes PC, Réglages], [Reprendre, Quitter] with a session, [Bureau,
-     * Playnite], [6 covers, Tout voir]; with the state card: [Mes PC, Réglages], [card].
+     * The prototype's grid: [clair / sombre, Mes PC, Réglages], [Reprendre, Quitter] with a session,
+     * [Bureau, Playnite], [6 covers, Tout voir]; with the state card: the header, [card]. The light /
+     * dark button joined the grid on 2026-11-28 (user: out of reach at the gamepad; A changes the
+     * mode, Y or A held opens the theme picker).
      */
     public List<List<View>> focusRows() {
         List<List<View>> rows = new ArrayList<>();
         List<View> head = new ArrayList<>();
+        head.add(modeButton);
         head.add(hostsButton);
         head.add(settingsButton);
         rows.add(head);

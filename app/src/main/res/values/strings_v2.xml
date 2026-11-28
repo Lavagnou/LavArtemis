@@ -577,6 +577,7 @@
     <string name="v2_quit_title">Quitter %1$s ?</string>
     <string name="v2_quit_note_one">%1$s sera fermé sur %2$s. Ce qui n\'est pas sauvegardé sera perdu.</string>
     <string name="v2_quit_note_two">Playnite Fullscreen et %1$s seront fermés sur %2$s. Ce qui n\'est pas sauvegardé sera perdu.</string>
+    <string name="v2_quit_note_game">%1$s sera fermé sur %2$s, Playnite Fullscreen reste ouvert. Ce qui n\'est pas sauvegardé sera perdu.</string>
     <string name="v2_relaunch_note_one">%1$s sera fermé sur %2$s, puis relancé avec un écran virtuel à la taille de cet appareil (%3$s). Ce qui n\'est pas sauvegardé dans le jeu sera perdu.</string>
     <string name="v2_relaunch_note_two">Playnite Fullscreen et %1$s seront fermés sur %2$s, puis relancés avec un écran virtuel à la taille de cet appareil (%3$s). Ce qui n\'est pas sauvegardé dans le jeu sera perdu.</string>
     <string name="v2_session_joined">Session rejointe</string>
@@ -590,9 +591,10 @@
     <string name="v2_menu_back_playnite">Retour à Playnite</string>
     <!-- Menu en jeu: the soft keyboard of the device (ex « Afficher le clavier logiciel »), workshop 2026-11-26 -->
     <string name="v2_menu_open_keyboard">Ouvrir le clavier</string>
+    <string name="v2_menu_voice">Bouton vocal</string>
+    <string name="v2_menu_voice_shown">Affiché</string>
+    <string name="v2_menu_voice_hidden">Masqué</string>
     <string name="v2_menu_disconnect">Déconnecter</string>
-    <string name="v2_menu_zoom_on">Activer le mode Zoom/Panoramique</string>
-    <string name="v2_menu_zoom_off">Désactiver le mode Zoom/Panoramique</string>
     <string name="v2_short_keyboard">Clavier</string>
     <string name="v2_short_keys">Touches</string>
     <string name="v2_short_clip">Copier</string>
@@ -701,15 +703,9 @@
     <string name="v2_more_mic_not_sent">Micro non envoyé</string>
     <string name="v2_more_mic_not_sent_value">Non envoyé</string>
     <string name="v2_more_mic_not_sent_toast">Le micro n’est pas envoyé : active « Envoyer mon micro au PC distant » dans Réglages › Audio</string>
-    <string name="v2_more_rotate">Pivoter l’écran</string>
-    <string name="v2_more_osc">Basculer le contrôleur à l’écran</string>
     <string name="v2_more_pill_show">Afficher la pastille « Menu »</string>
     <string name="v2_more_pill_hide">Masquer la pastille « Menu »</string>
-    <string name="v2_more_voice_show">Afficher le bouton vocal</string>
-    <string name="v2_more_voice_hide">Masquer le bouton vocal</string>
     <string name="v2_more_voice_move">Déplacer le bouton vocal</string>
-    <string name="v2_more_special_keys">Basculer les touches spéciales</string>
-    <string name="v2_more_full_keyboard">Basculer le clavier virtuel complet</string>
     <string name="v2_more_sensitivity">Changer la sensibilité tactile</string>
     <string name="v2_more_quit_session">Quitter la session</string>
     <!-- Mes PC (prototype V8-36 à 42, 65) -->

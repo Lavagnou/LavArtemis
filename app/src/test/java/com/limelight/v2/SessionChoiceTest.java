@@ -63,4 +63,17 @@ public class SessionChoiceTest {
         assertTrue(SessionChoice.of(m, PLAYNITE).closes);
         assertTrue(SessionChoice.of(m, DESKTOP).running);
     }
+
+    @Test
+    public void quitterOnTheGameInsidePlayniteClosesTheGameOnly() {
+        // User, 2026-11-28: « Quitter » on the game played in Playnite closed Playnite too
+        HomeModel m = HomeModel.build(apps(), 2, "Red Dead Redemption 2", true, null, false);
+        assertTrue(V2HostActivity.quitsGameOnly(m, RDR));
+        assertFalse(V2HostActivity.quitsGameOnly(m, HADES));     // not the one that runs
+        assertFalse(V2HostActivity.quitsGameOnly(m, PLAYNITE));  // Playnite itself: the whole session
+        HomeModel alone = HomeModel.build(apps(), 2, "", true, null, false);
+        assertFalse(V2HostActivity.quitsGameOnly(alone, RDR));
+        HomeModel desktop = HomeModel.build(apps(), 1, "", false, null, false);
+        assertFalse(V2HostActivity.quitsGameOnly(desktop, DESKTOP));
+    }
 }

@@ -145,6 +145,14 @@ Spec : `docs/superpowers/specs/2026-11-23-stable-dev-split-design.md`.
 > stable supprime `HKCU\Software\LavArtemis` et `%LOCALAPPDATA%\LavArtemis` en entier. **Une mise à
 > jour ne doit donc jamais exiger de désinstaller.**
 
+> ⚠️ **Réglages perdus à chaque mise à jour du PC (corrigé le 2026-11-28)** : le `util:RemoveFolderEx` du MSI
+> n'avait aucune condition et vidait `%LOCALAPPDATA%\LavArtemis[ Dev]` à chaque mise à niveau, avec
+> `artemis-settings.ini` (micro, thème, mode expert, presse-papiers…), `profiles.json` et `keyboard-macros.json` ;
+> le registre (réglages de stream, PC appairés) restait. Les trois fichiers vivent maintenant dans `%APPDATA%`
+> (`SettingsPaths`, copiés au premier démarrage) et le MSI ne vide plus rien hors d'une vraie désinstallation.
+> **Aucun fichier de réglages dans `%LOCALAPPDATA%`.** Détails : `desktop/CLAUDE.md`, « Réglages gardés ». Android :
+> rien ne réinitialise les préférences (audit du même jour).
+
 > ⚠️ **Version numérique côté Windows.** qmake et le MSI refusent `0.7.0-dev.3` : `app.pro` en fait
 > `0.7.0.3` (`VERSION`), `VERSION_STR` garde la chaîne lisible. Le MSI ne compare que trois nombres :
 > la Dev remplace donc aussi une version égale (ligne (a) ci-dessous).
@@ -236,7 +244,9 @@ Chaque jeu installé de Playnite devient une appli de l'hôte, lancée **dans** 
   fin, tri stable : un hôte qui ne l'envoie pas garde son ordre) — `HomeModel.sortRecentFirst()`,
   `NvComputer::sortApps()`.
 - **« Quitter le jeu »** (menu en jeu, Android `GameMenu` et desktop `QuickMenu`) : `/playnite-quit-game`
-  ferme seulement le jeu lancé dans Playnite, le stream continue et revient à Playnite.
+  ferme seulement le jeu lancé dans Playnite, le stream continue et revient à Playnite. **Le « Quitter » des options
+  de ce jeu à l'accueil fait de même** (Playnite Fullscreen reste ouvert ; demande de l'utilisateur, 2026-11-28 : il
+  fermait les deux) ; le « Quitter » de la Scène termine toujours la session (parité § 3 undecies).
 
 ## 🎨 Refonte de l'interface (Dev)
 
@@ -307,6 +317,11 @@ Design : `docs/superpowers/specs/2026-11-23-android-ui-v2-design.md` (+ `…-cod
 >   (`CoverView.setBlur`). ⚠️ Dans une colonne en `WRAP_CONTENT`, un intercalaire à poids doit être un `Space`, pas
 >   une `View` (une `View` prend toute la hauteur offerte en `AT_MOST`). ⚠️ `HomeParts.cssLine()` reprend la hauteur
 >   de ligne CSS d'un grand titre (Android lui donne ~1,25 em).
+>   **Récents : 6 jaquettes au moins, autant qu'il en tient au-delà** (10 au plus, `HomeScreen.recentsFit()`, mesuré
+>   sur le défileur), pour que « Tout voir » finisse au bord droit (2026-11-28 : un écran large de console laissait un
+>   vide après lui). ⚠️ **Téléphone (et console de taille téléphone, AYN Odin 2 Portal) : la page réserve toujours la
+>   hauteur de la barre d'indications**, au tactile aussi : réservée seulement quand la barre s'affichait, toute la
+>   page bougeait au passage tactile → manette (`HomeScreenshotTest.switchingToTheGamepadKeepsTheCardsInPlace`).
 > - **Options** : `V2Sheet` (dialogue centré du prototype) ; listes de `ctxOpts` dans `V2HostActivity.showOptions`,
 >   règle `SessionChoice` (rejoindre / dans Playnite / ferme quelque chose → les options s'ouvrent d'abord). Quitter
 >   et Relancer passent par le même dialogue ; plus de « Oui / Non ».
@@ -315,10 +330,13 @@ Design : `docs/superpowers/specs/2026-11-23-android-ui-v2-design.md` (+ `…-cod
 >   reste. **Disposition de l'atelier du 2026-11-26** (`docs/superpowers/verif-2026-11-25/decisions-design.md`,
 >   « Menu en jeu », remplace « 9 entrées + Reprendre + Plus ») : tuiles `StreamMenu.tiles()` = Reprendre ·
 >   Déconnecter · Quitter {jeu} (**jeu lancé dans Playnite seulement**, pas pour le Bureau ni Playnite Fullscreen) ·
->   Quitter la session · Passer en trackpad / multitouch (pas sur écran externe) · Ouvrir le clavier (le clavier
->   de l'appareil, ex « Afficher le clavier logiciel ») · Micro (grisé « Micro non envoyé » sans micro envoyé, un
+>   Quitter la session · Passer en trackpad / multitouch (pas sur écran externe) · Ouvrir le clavier (**le clavier
+>   virtuel complet** de LavArtemis, pas celui d'Android : demande de l'utilisateur, 2026-11-28) · **Bouton vocal ·
+>   Affiché / Masqué** (2026-11-28, sorti de « Plus ») · Micro (grisé « Micro non envoyé » sans micro envoyé, un
 >   toast dit où l'activer) · Statistiques de performance · Plus. Libellés par `V2GameMenu.tile()` (aussi utilisé
 >   par les captures) ; courts du dock Ludique : « Quitter la session » (sur deux lignes), « Clavier ».
+>   **Braise : 3 colonnes, 4 en paysage à partir de 10 tuiles** (jeu Playnite + bouton vocal), la grille élargie
+>   d'une colonne, les tuiles gardent leur largeur : 4 rangées sortaient de l'écran d'un téléphone.
 >   **Dock Ludique hors 1280 × 720** (`DockFit`, `V2GameMenu.Dock`) : tuiles de 96 px ou de la largeur de leur mot le
 >   plus long, toutes à la hauteur de la plus haute (≥ 108) ; si une rangée ne tient pas, texte réduit jusqu'à 11 dp,
 >   puis deux rangées centrées (5 + 4 en portrait), puis trois. ⚠️ Plus de hauteur fixe ni de largeur imposée :
@@ -332,9 +350,11 @@ Design : `docs/superpowers/specs/2026-11-23-android-ui-v2-design.md` (+ `…-cod
 >   pas d'ellipse, un libellé prend une ligne de plus (`V2GameMenu.wrap()` : titres, « PC · via », libellés et
 >   sous-lignes de Braise et d'Affiche, pastille Ludique) ; `GameMenuTileSizeTest.noTextCut` (Affiche coupait
 >   « Quitter Red Dead Red… »).
->   « Plus » (`StreamMenu.more`) : Presse-papiers · Commandes du PC hôte · Zoom/Panoramique, puis Android seul
->   (bouton vocal, le déplacer, pivoter, contrôleur à l'écran, touches spéciales, clavier virtuel complet,
->   sensibilité, pastille « Menu », entrées de la manette), **chaque entrée avec son icône** (`V2GameMenu.icon()`,
+>   « Plus » (`StreamMenu.more`) : Presse-papiers · Commandes du PC hôte, puis Android seul (Déplacer le bouton
+>   vocal, toujours là, qui l'affiche d'abord s'il est masqué ; sensibilité ; pastille « Menu » ; entrées de la
+>   manette). **Retirés le 2026-11-28** (demande de l'utilisateur) : Pivoter l'écran, mode Zoom/Panoramique,
+>   Basculer le contrôleur à l'écran, Basculer les touches spéciales, Basculer le clavier virtuel complet (la tuile
+>   « Ouvrir le clavier » l'ouvre : une seule entrée pour lui), Afficher le bouton vocal (une tuile) ; **chaque entrée avec son icône** (`V2GameMenu.icon()`,
 >   `V2Sheet.Spec.option(label, icône, action)` : trait de l'accent en Braise, pastille ronde en Ludique, rien en
 >   Affiche ; chemins `v2_ic_m_*` copiés de l'atelier). **« Envoyer des touches » est retiré** (plus de
 >   `DEV_SEND_KEYS` ; la stable garde son sous-menu). Commandes / Presse-papiers / Plus en `V2Sheet` (grille
@@ -587,6 +607,18 @@ Design : `docs/superpowers/specs/2026-11-23-android-ui-v2-design.md` (+ `…-cod
 > dialogue.** A maintenu ouvre les options (`V2Activity`, délai d'appui long) et son relâché arrive dans le
 > menu ; dans le stream, le relâché de la touche qui ouvre le menu y arrive aussi. Sans ce suivi, le menu
 > validait sa première entrée ou se refermait aussitôt.
+
+> ⚠️ **Dans un dialogue v2, seules les entrées prennent le focus** (menu en jeu, `V2Sheet`). Depuis l'API 26 une vue
+> cliquable est focalisable : ouvert au toucher (pastille, retour), aucune tuile ne pouvait prendre le focus (mode
+> tactile) et la première flèche le donnait au voile plein écran, cliquable pour fermer le menu, dessiné avec le
+> surlignage gris d'Android par-dessus le stream ; la manette ne marchait plus dans le menu (2026-11-28). Les
+> conteneurs cliquables sont `setFocusable(false)` (le `ScrollView` d'Affiche aussi), et la touche qui quitte le mode
+> tactile donne le focus à la première entrée (`OnTouchModeChangeListener`). `GameMenuTileSizeTest.onlyTheTilesAreFocusable`.
+
+> 🎮 **Retour d'une manette (Dev)** : une manette qui a son propre Select et envoie aussi `KEYCODE_BACK` (le bouton
+> Retour physique de l'AYN Odin 2 Portal) garde Retour pour Android : il ouvre le menu comme le Retour tactile, au lieu
+> d'un second Select envoyé au PC (`ControllerHandler.handleRemapping`, `hasSelectKey` : déclaré par la disposition
+> de touches ou appris au premier appui sur Select). Une manette dont le seul Select est Retour le garde comme Select.
 
 > ⚠️ **Une liste qui défile dans un panneau : le panneau ne doit pas être `Ui.noClip()`.** Une vue n'est
 > coupée à ses bornes que par le `clipChildren` de son **parent** : sous un parent `noClip`, une
@@ -1229,7 +1261,7 @@ Requiert **Qt 6.11 + MSVC (VS2026)** et **WiX 7**. Sur Linux : `qmake6 lavartemi
 | ADPF | ❌ pas d'équivalent Windows. La partie « inhibition veille » est déjà couverte par `SDL_DisableScreenSaver()` (`session.cpp:2137`) → `SetThreadExecutionState`. |
 | Sustained performance mode, avertissement thermique | ❌ pas d'équivalent Windows — hors périmètre |
 
-Les réglages desktop LavArtemis vivent dans `app/settings/artemissettings.{h,cpp}` (singleton QSettings, fichier `artemis-settings.ini` dans `AppConfigLocation`), exposés en QML via `qmlRegisterSingletonType` dans `main.cpp` et édités dans les pages de `gui/v2/SettingsView2.qml`.
+Les réglages desktop LavArtemis vivent dans `app/settings/artemissettings.{h,cpp}` (singleton QSettings, fichier `artemis-settings.ini` dans `SettingsPaths::dir()`, `%APPDATA%` sous Windows), exposés en QML via `qmlRegisterSingletonType` dans `main.cpp` et édités dans les pages de `gui/v2/SettingsView2.qml`.
 
 > ⚠️ Les setters d'`ArtemisSettings` **ne persistent pas** tout seuls : `SettingsView2.qml` appelle `ArtemisSettings.save()` (avec `StreamingPreferences.save()`) dans `saveNow()`, déclenché par `persist()` après chaque modification. Tout nouveau point d'édition doit faire pareil.
 
@@ -1265,7 +1297,7 @@ Mode d'emploi complet, scénarios et codes de sortie : `tools/testbench/README.m
   dernière release du canal tournent** (règle de l'utilisateur, 2026-11-28 : le banc complet, ~50 min, n'est plus
   relancé par habitude) : `tools/testbench/selection.py` liste les fichiers changés du client (entre les commits que
   `desktop/` épingle au tag et à HEAD) et du banc, et les associe aux scénarios par sa table ; un scénario modifié se
-  rejoue, ce sur quoi tout repose (client et faux PC du banc, `testctl/`, `main.cpp`, `app.pro`…) **et un fichier de
+  rejoue, ce sur quoi tout repose (client et faux PC du banc, `testctl/`) **et un fichier de
   `app/` absent de la table** rejouent tout le banc. **Un nouveau fichier du client ou un nouveau scénario = une règle
   dans la table** (`tests/test_selection.py` vérifie que chaque fichier d'`app/` en a une). `testbench.py select` montre
   le choix sans rien lancer ; `-FullTests` lance tout. La porte s'arrête sur tout code non nul (1, 3 FLAKY, 4 écran éteint, autre = erreur du runner), en pointant le
@@ -1273,8 +1305,9 @@ Mode d'emploi complet, scénarios et codes de sortie : `tools/testbench/README.m
   regarde, il ne se livre pas. Vérifier la porte sans GUI : `LAV_TESTBENCH_SELFTEST=pass|fail|flaky` (scénario interne,
   honoré par `run` seulement ; ne contrôle pas l'écran).
 - **Ne retester que les scénarios utiles, toujours** (règle de l'utilisateur, 2026-11-28) : pour vérifier un
-  changement, à la main comme à la release, seuls les scénarios qu'il concerne (`testbench.py select`, puis `-k` ou les
-  chemins des scénarios). **Tout le banc seulement pour une refonte ou une modification majeure de l'app**, ou à la
+  changement, à la main comme à la release, seuls les scénarios qu'il concerne (`testbench.py select`, puis
+  `testbench.py run --only 16,20,23` ; ⚠️ des chemins passés après `--` s'ajoutent au dossier entier, ils ne le
+  remplacent pas). **Tout le banc seulement pour une refonte ou une modification majeure de l'app**, ou à la
   demande (`-FullTests`, `run` sans filtre).
 - **Règle** : toute nouvelle fonctionnalité desktop (ou tout bug corrigé) vient avec un **scénario** ; un bug produit
   connu non corrigé passe son scénario en `xfail` sur sa signature exacte, avec la cause, jamais en skip (un scénario

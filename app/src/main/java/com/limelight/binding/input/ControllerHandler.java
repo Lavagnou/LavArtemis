@@ -799,6 +799,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         boolean[] buttons = dev.hasKeys(KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BACK, 0);
         context.hasMode = buttons[0];
         context.hasSelect = buttons[1] || buttons[2];
+        context.hasSelectKey = buttons[1];
 
         context.touchpadXRange = dev.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_TOUCHPAD);
         context.touchpadYRange = dev.getMotionRange(MotionEvent.AXIS_Y, InputDevice.SOURCE_TOUCHPAD);
@@ -1369,6 +1370,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
+        // LavArtemis Dev: a gamepad that has its own Select and also sends Android's Back (the Retour button of
+        // the AYN Odin 2 Portal, user 2026-11-28) gets Back as Back, which opens the menu as the touch Retour does,
+        // instead of a second Select sent to the PC. A gamepad whose only Select is Back keeps it as Select.
+        if (com.limelight.BuildConfig.LAV_DEV && context.hasSelectKey && !prefConfig.backAsGuide
+                && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            return REMAP_IGNORE;
+        }
+
         // If we know this gamepad has a share button and receive an unmapped
         // KEY_RECORD event, report that as a share button press.
         if (context.hasShare) {
@@ -1632,6 +1641,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         else if (keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
             // Don't use mode as select if we have a select
             context.modeIsSelect = false;
+            // ...nor Back (Dev, above): a key layout may not declare it, the press proves it
+            context.hasSelectKey = true;
         }
         else if (context.backIsStart && keyCode == KeyEvent.KEYCODE_BACK) {
             // Emulate the start button with back
@@ -3172,6 +3183,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         public int emulatingButtonFlags = 0;
         public boolean hasSelect;
+        /** The key layout has a real KEYCODE_BUTTON_SELECT: a Back from this device is another button */
+        public boolean hasSelectKey;
         public boolean hasMode;
         public boolean hasPaddles;
         public boolean hasShare;

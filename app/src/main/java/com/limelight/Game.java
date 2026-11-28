@@ -1216,8 +1216,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     public void startMovingVoicePttButton() {
-        if (voicePttButton == null || !voicePttButton.isShown()) {
+        if (voicePttButton == null) {
             return;
+        }
+        if (!voicePttButton.isShown()) {
+            // « Plus › Déplacer le bouton vocal » is always there (user, 2026-11-28): show it, then move it
+            toggleVoicePttButton();
         }
         hideGameMenu();
         voicePttButton.beginMove();
@@ -4472,6 +4476,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             microphoneStreamer.stop();
             microphoneStreamer = null;
         }
+    }
+
+    /** Réglages › Audio › « Envoyer mon micro au PC hôte » (on, the micro may still not be sent: host not ready) */
+    public boolean isMicPassthroughEnabled() {
+        return prefConfig.enableMicPassthrough;
     }
 
     public boolean isMicrophoneActive() {

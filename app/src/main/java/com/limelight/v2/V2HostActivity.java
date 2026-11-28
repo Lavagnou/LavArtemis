@@ -13,6 +13,7 @@ import androidx.preference.PreferenceManager;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
+import com.limelight.binding.PlatformBinding;
 import com.limelight.computers.ComputerManagerListener;
 import com.limelight.computers.ComputerManagerService;
 import com.limelight.nvstream.http.ComputerDetails;
@@ -455,6 +456,44 @@ public abstract class V2HostActivity extends V2Activity {
         V2Sheet.show(this, theme, spec);
     }
 
+    /**
+     * The game played inside Playnite: « Quitter » closes that game only, Playnite Fullscreen stays
+     * open (user, 2026-11-28: it closed both), as « Quitter {jeu} » of the in-game menu. The Scène's
+     * « Quitter » still ends the whole session. Same rule as the desktop's quitsGameOnly().
+     */
+    static boolean quitsGameOnly(HomeModel m, NvApp app) {
+        return m != null && app != null && m.sessionRunning() && HomeModel.kindOf(app) == HomeModel.Kind.GAME
+                && m.runningKind() == HomeModel.Kind.PLAYNITE && !m.playniteGame.isEmpty()
+                && m.playniteGame.equals(app.getAppName());
+    }
+
+    protected void quitPlayniteGame(final NvApp app) {
+        final ComputerDetails c = currentComputer();
+        final HomeModel m = currentModel();
+        if (c == null || m == null) {
+            return;
+        }
+        V2Sheet.Spec spec = targetSpec(app, m, c);
+        spec.title = getString(R.string.v2_quit_title, spec.title);
+        spec.warn = true;
+        spec.note = getString(R.string.v2_quit_note_game, labelOf(app), c.name);
+        spec.option(getString(R.string.v2_quit), true, false, () -> new Thread(() -> {
+            boolean ok;
+            try {
+                new NvHTTP(ServerHelper.getCurrentAddressFromComputer(c), c.httpsPort, managerBinder.getUniqueId(),
+                        c.serverCert, PlatformBinding.getCryptoProvider(this)).quitPlayniteGame();
+                ok = true;
+            } catch (Exception e) {
+                ok = false;
+            }
+            final boolean done = ok;
+            pollNow();
+            runOnUiThread(() -> toast(getString(done ? R.string.playnite_game_quitting : R.string.playnite_game_quit_failed)));
+        }, "QuitPlayniteGame").start());
+        spec.option(getString(R.string.v2_cancel), false, false, null);
+        V2Sheet.show(this, theme, spec);
+    }
+
     /** Quits then starts the same app again, so the host recreates its display for this device */
     protected void relaunch(final NvApp app) {
         final ComputerDetails c = currentComputer();
@@ -610,7 +649,11 @@ public abstract class V2HostActivity extends V2Activity {
         if (sc.running) {
             spec.option(getString(otherDeviceConnected(c) ? R.string.v2_join : R.string.v2_resume), true, true, () -> startNow(app));
             spec.option(getString(R.string.v2_relaunch), false, false, () -> relaunch(app));
-            spec.option(getString(R.string.v2_quit), false, false, this::quitRunning);
+            if (quitsGameOnly(m, app)) {
+                spec.option(getString(R.string.v2_quit), false, false, () -> quitPlayniteGame(app));
+            } else {
+                spec.option(getString(R.string.v2_quit), false, false, this::quitRunning);
+            }
             spec.option(getString(R.string.v2_show_details), false, false, () -> DetailsActivity.open(this, currentUuid, app));
         } else {
             String first;

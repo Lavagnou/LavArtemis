@@ -149,6 +149,69 @@ public class HomeScreenshotTest {
 
     private static final String[] THEMES = {"braise", "affiche", "ludique"};
 
+    /**
+     * Touch, then the gamepad (the first key): the cards stay where they are (user, 2026-11-28: on an AYN
+     * Odin 2 Portal they moved down when the gamepad took over). A phone-sized console and the console size.
+     */
+    @Test
+    public void switchingToTheGamepadKeepsTheCardsInPlace() throws Exception {
+        java.util.List<String> moved = new java.util.ArrayList<>();
+        for (int[] size : new int[][]{{731, 411}, {915, 412}, {960, 540}}) {
+            for (String t : THEMES) {
+                RuntimeEnvironment.setQualifiers("w" + size[0] + "dp-h" + size[1] + "dp-land-xhdpi");
+                V2Input.reset(V2Input.Kind.TOUCH);
+                Context ctx = new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.Theme_LavV2);
+                List<NvApp> apps = apps();
+                HomeScreen.State s = new HomeScreen.State();
+                s.hosts = Arrays.asList(pc("ATLAS-PC", true), pc("SALON-HTPC", true));
+                s.hostIndex = 0;
+                s.model = HomeModel.build(apps, 2, GAMES[0], true, DATA.hidden(apps), false);
+                s.sessionMinutes = 42;
+                HomeScreen screen = new HomeScreen(ctx, V2Theme.of(t, true), HomeLayout.forSize(size[0], size[1]), new NoActions(), covers(apps));
+                screen.bind(s);
+                View root = screen.getView();
+                int w = size[0] * 2, h = size[1] * 2;
+                draw(root, w, h);
+                View card = cardOf(screen);
+                int before = yIn(card, root);
+                V2Input.reset(V2Input.Kind.PAD);
+                screen.refreshInput();
+                draw(root, w, h);
+                screen.requestInitialFocus();
+                draw(root, w, h);
+                int after = yIn(card, root);
+                if (Math.abs(after - before) > 1) {
+                    moved.add(t + " " + size[0] + "x" + size[1] + ": " + before + " -> " + after);
+                }
+            }
+        }
+        assertTrue("the cards moved when the gamepad took over: " + moved, moved.isEmpty());
+    }
+
+    /** The first app card of the home (the row after the header and the Scène) */
+    private static View cardOf(HomeScreen screen) {
+        for (List<View> row : screen.focusRows()) {
+            for (View v : row) {
+                if (v instanceof HomeParts.AppCard) {
+                    return v;
+                }
+            }
+        }
+        throw new AssertionError("no card");
+    }
+
+    /** Top of a view in its root, scrolls and translations included */
+    private static int yIn(View v, View root) {
+        float y = 0;
+        for (View c = v; c != root && c != null; c = c.getParent() instanceof View ? (View) c.getParent() : null) {
+            y += c.getTop() + c.getTranslationY();
+            if (c.getParent() instanceof View) {
+                y -= ((View) c.getParent()).getScrollY();
+            }
+        }
+        return Math.round(y);
+    }
+
     /** Prototype stage (1280 x 720 dp, V8-05 / V8-06), every theme, light and dark, touch and gamepad */
     @Test
     public void prototypeSize() throws Exception {
@@ -245,7 +308,7 @@ public class HomeScreenshotTest {
         st.micMuted = true;
         st.hudShown = false;
         List<V2GameMenu.Tile> tiles = new java.util.ArrayList<>();
-        for (StreamMenu.Tile k : StreamMenu.tiles(playnite, true)) {
+        for (StreamMenu.Tile k : StreamMenu.tiles(playnite, true, true)) {
             tiles.add(V2GameMenu.tile(ctx, k, st, null));
         }
         return tiles;
@@ -320,7 +383,7 @@ public class HomeScreenshotTest {
                 V2Sheet.Spec plus = streamSpec(ctx, R.string.v2_menu_more);
                 plus.note = theme.isAffiche() ? GAMES[0] + " — " + ctx.getString(R.string.v2_via_inside).toUpperCase(java.util.Locale.FRENCH)
                         : GAMES[0] + " · " + ctx.getString(R.string.v2_via_inside);
-                for (StreamMenu.More m : StreamMenu.more(true, true, true)) {
+                for (StreamMenu.More m : StreamMenu.more()) {
                     plus.option(plusLabel(ctx, m), V2GameMenu.icon(m), null);
                 }
                 plus.option(ctx.getString(R.string.v2_cancel), false, false, null);
@@ -347,13 +410,7 @@ public class HomeScreenshotTest {
         switch (m) {
             case CLIPBOARD: return ctx.getString(R.string.v2_menu_clipboard);
             case SERVER_COMMANDS: return ctx.getString(R.string.v2_menu_server_cmd);
-            case ZOOM: return ctx.getString(R.string.v2_menu_zoom_on);
-            case VOICE: return ctx.getString(R.string.v2_more_voice_hide);
             case VOICE_MOVE: return ctx.getString(R.string.v2_more_voice_move);
-            case ROTATE: return ctx.getString(R.string.v2_more_rotate);
-            case ON_SCREEN_CONTROLLER: return ctx.getString(R.string.v2_more_osc);
-            case SPECIAL_KEYS: return ctx.getString(R.string.v2_more_special_keys);
-            case FULL_KEYBOARD: return ctx.getString(R.string.v2_more_full_keyboard);
             case TOUCH_SENSITIVITY: return ctx.getString(R.string.v2_more_sensitivity);
             case MENU_PILL: return ctx.getString(R.string.v2_more_pill_hide);
             default: return m.name();

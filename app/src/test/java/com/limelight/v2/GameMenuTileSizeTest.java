@@ -58,6 +58,32 @@ public class GameMenuTileSizeTest {
         check("ludique");
     }
 
+    /**
+     * Only the tiles take the focus (user, 2026-11-28): opened by touch, the first d-pad press gave it to the
+     * clickable full-screen veil, drawn grey over the stream, and the tiles were out of reach
+     */
+    @Test
+    public void onlyTheTilesAreFocusable() {
+        for (String theme : new String[]{"braise", "affiche", "ludique"}) {
+            View menu = build(theme, true, true, "Hades II", 960, 540);
+            java.util.List<View> wrong = new java.util.ArrayList<>();
+            focusables(menu, wrong);
+            assertTrue(theme + ": focusable views that are not tiles: " + wrong, wrong.isEmpty());
+        }
+    }
+
+    private static void focusables(View v, java.util.List<View> wrong) {
+        if (v.isFocusable() && v.getTag(R.id.v2_menu_tile) == null) {
+            wrong.add(v);
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                focusables(g.getChildAt(i), wrong);
+            }
+        }
+    }
+
     /** Ludique in portrait takes two rows (5 + 4): the tiles of both rows are still one size */
     @Test
     public void ludiquePortraitHasTwoRows() {

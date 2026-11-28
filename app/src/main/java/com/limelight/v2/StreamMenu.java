@@ -22,8 +22,10 @@ public final class StreamMenu {
         QUIT_SESSION,
         /** Passer en trackpad / multitouch: not on an external display (Trackpad is imposed there) */
         TOUCH_MODE,
-        /** Ouvrir le clavier: the soft keyboard */
+        /** Ouvrir le clavier: the full virtual keyboard (user, 2026-11-28: not Android's keyboard) */
         KEYBOARD,
+        /** Bouton vocal · Affiché / Masqué (user, 2026-11-28: a tile, no longer in « Plus ») */
+        VOICE,
         /** Micro · Activé / Coupé, greyed « Micro non envoyé » when the microphone is not sent */
         MIC,
         STATS,
@@ -34,8 +36,10 @@ public final class StreamMenu {
      * @param playniteGame a game runs inside Playnite: no Quitter {jeu} for the Bureau or Playnite
      *                     Fullscreen, where it would only repeat « Quitter la session »
      * @param touchSwitch  the touch mode can be switched (not on an external display)
+     * @param micEnabled   « Envoyer mon micro au PC hôte » is on: without it, no Micro tile and no Bouton vocal
+     *                     tile (the dictation listens to the micro sent; user, 2026-11-28)
      */
-    public static List<Tile> tiles(boolean playniteGame, boolean touchSwitch) {
+    public static List<Tile> tiles(boolean playniteGame, boolean touchSwitch, boolean micEnabled) {
         List<Tile> out = new ArrayList<>();
         out.add(Tile.RESUME);
         out.add(Tile.DISCONNECT);
@@ -47,53 +51,37 @@ public final class StreamMenu {
             out.add(Tile.TOUCH_MODE);
         }
         out.add(Tile.KEYBOARD);
-        out.add(Tile.MIC);
+        if (micEnabled) {
+            out.add(Tile.VOICE);
+            out.add(Tile.MIC);
+        }
         out.add(Tile.STATS);
         out.add(Tile.MORE);
         return out;
     }
 
-    /** The entries of « Plus »: the common ones first (the PC's order), then what only Android has */
+    /**
+     * The entries of « Plus »: the common ones first (the PC's order), then what only Android has. Taken out
+     * by the user on 2026-11-28: Afficher le bouton vocal (a tile now), Pivoter l’écran, le mode
+     * Zoom/Panoramique, Basculer le contrôleur à l’écran, Basculer les touches spéciales, Basculer le clavier
+     * virtuel complet (the « Ouvrir le clavier » tile opens it: one entry only).
+     */
     public enum More {
         CLIPBOARD,
         SERVER_COMMANDS,
-        /** Activer / Désactiver le mode Zoom/Panoramique */
-        ZOOM,
-        /** Afficher / Masquer le bouton vocal */
-        VOICE,
-        /** Déplacer le bouton vocal: only while it shows */
+        /** Déplacer le bouton vocal: always (it shows the button first when it is hidden) */
         VOICE_MOVE,
-        /** Pivoter l’écran: not while the stream follows the phone's rotation, not on an external display */
-        ROTATE,
-        /** Basculer le contrôleur à l’écran: not on an external display */
-        ON_SCREEN_CONTROLLER,
-        /** Basculer les touches spéciales */
-        SPECIAL_KEYS,
-        /** Basculer le clavier virtuel complet */
-        FULL_KEYBOARD,
         /** Changer la sensibilité tactile */
         TOUCH_SENSITIVITY,
         /** Afficher / Masquer la pastille « Menu »; the gamepad's own entries follow it */
         MENU_PILL
     }
 
-    public static List<More> more(boolean voiceShown, boolean canRotate, boolean onScreenController) {
+    public static List<More> more() {
         List<More> out = new ArrayList<>();
         out.add(More.CLIPBOARD);
         out.add(More.SERVER_COMMANDS);
-        out.add(More.ZOOM);
-        out.add(More.VOICE);
-        if (voiceShown) {
-            out.add(More.VOICE_MOVE);
-        }
-        if (canRotate) {
-            out.add(More.ROTATE);
-        }
-        if (onScreenController) {
-            out.add(More.ON_SCREEN_CONTROLLER);
-        }
-        out.add(More.SPECIAL_KEYS);
-        out.add(More.FULL_KEYBOARD);
+        out.add(More.VOICE_MOVE);
         out.add(More.TOUCH_SENSITIVITY);
         out.add(More.MENU_PILL);
         return out;

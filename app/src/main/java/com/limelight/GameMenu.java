@@ -532,8 +532,10 @@ public class GameMenu implements Game.GameMenuCallbacks {
         st.micSent = game.isMicrophoneActive();
         st.micMuted = game.isMicrophoneMuted();
         st.hudShown = game.isHudShown();
+        st.voiceShown = game.isVoicePttButtonShown();
         List<com.limelight.v2.V2GameMenu.Tile> tiles = new ArrayList<>();
-        for (com.limelight.v2.StreamMenu.Tile kind : com.limelight.v2.StreamMenu.tiles(st.playniteGame, touch != null)) {
+        for (com.limelight.v2.StreamMenu.Tile kind : com.limelight.v2.StreamMenu.tiles(st.playniteGame, touch != null,
+                game.isMicPassthroughEnabled())) {
             int index = tiles.size();
             Runnable action;
             switch (kind) {
@@ -553,7 +555,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     action = () -> runWithGameFocus(game::switchTouchMode);
                     break;
                 case KEYBOARD:
-                    action = () -> runWithGameFocus(game::toggleKeyboard);
+                    // The full virtual keyboard, not Android's (user, 2026-11-28)
+                    action = () -> runWithGameFocus(game::toggleFullKeyboard);
+                    break;
+                case VOICE:
+                    action = () -> runWithGameFocus(game::toggleVoicePttButton);
                     break;
                 case MIC:
                     action = st.micSent ? () -> runWithGameFocus(game::toggleMicrophoneMute)
@@ -630,9 +636,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
     }
 
     /**
-     * Plus (menu workshop, StreamMenu.more): Presse-papiers, Commandes du PC hôte, Zoom/Panoramique,
-     * then what only Android has (bouton vocal, le déplacer, pivoter, contrôleur à l’écran, touches
-     * spéciales, clavier virtuel complet, sensibilité, la pastille « Menu », the gamepad's entries),
+     * Plus (menu workshop, StreamMenu.more): Presse-papiers, Commandes du PC hôte, then what only
+     * Android has (déplacer le bouton vocal, sensibilité, la pastille « Menu », the gamepad's entries),
      * each with its icon. Presse-papiers and Commandes open their dialog; closing it comes back to the
      * menu on « Plus ».
      */
@@ -642,9 +647,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
         // Prototype: « {jeu} · {via} », Affiche « {jeu} — {VIA} »
         boolean af = V2Theme.load(game).isAffiche();
         spec.note = playingTitle() + (af ? " — " + playingVia().toUpperCase(java.util.Locale.FRENCH) : " · " + playingVia());
-        boolean canRotate = dialogScreenContext == game && !game.isFollowingDeviceRotation() && !game.isOnExternalDisplay();
-        java.util.List<com.limelight.v2.StreamMenu.More> more = com.limelight.v2.StreamMenu.more(game.isVoicePttButtonShown(),
-                canRotate, !game.isOnExternalDisplay());
+        java.util.List<com.limelight.v2.StreamMenu.More> more = com.limelight.v2.StreamMenu.more();
         for (com.limelight.v2.StreamMenu.More m : more) {
             int icon = com.limelight.v2.V2GameMenu.icon(m);
             switch (m) {
@@ -654,28 +657,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 case SERVER_COMMANDS:
                     spec.option(getString(R.string.v2_menu_server_cmd), icon, sub(moreTile, this::showServerCommands));
                     break;
-                case ZOOM:
-                    spec.option(getString(game.isZoomModeEnabled() ? R.string.v2_menu_zoom_off : R.string.v2_menu_zoom_on),
-                            icon, () -> runWithGameFocus(game::toggleZoomMode));
-                    break;
-                case VOICE:
-                    spec.option(getString(game.isVoicePttButtonShown() ? R.string.v2_more_voice_hide : R.string.v2_more_voice_show),
-                            icon, () -> runWithGameFocus(game::toggleVoicePttButton));
-                    break;
                 case VOICE_MOVE:
                     spec.option(getString(R.string.v2_more_voice_move), icon, () -> runWithGameFocus(game::startMovingVoicePttButton));
-                    break;
-                case ROTATE:
-                    spec.option(getString(R.string.v2_more_rotate), icon, () -> runWithGameFocus(game::rotateScreen));
-                    break;
-                case ON_SCREEN_CONTROLLER:
-                    spec.option(getString(R.string.v2_more_osc), icon, () -> runWithGameFocus(game::toggleVirtualController));
-                    break;
-                case SPECIAL_KEYS:
-                    spec.option(getString(R.string.v2_more_special_keys), icon, () -> runWithGameFocus(game::toggleKeyboardController));
-                    break;
-                case FULL_KEYBOARD:
-                    spec.option(getString(R.string.v2_more_full_keyboard), icon, () -> runWithGameFocus(game::toggleFullKeyboard));
                     break;
                 case TOUCH_SENSITIVITY:
                     spec.option(getString(R.string.v2_more_sensitivity), icon, () -> runWithGameFocus(game::switchTouchSensitivity));

@@ -15,39 +15,37 @@ public class StreamMenuTest {
     @Test
     public void tilesFollowTheWorkshopOrder() {
         assertEquals(Arrays.asList(StreamMenu.Tile.RESUME, StreamMenu.Tile.DISCONNECT, StreamMenu.Tile.QUIT_GAME,
-                StreamMenu.Tile.QUIT_SESSION, StreamMenu.Tile.TOUCH_MODE, StreamMenu.Tile.KEYBOARD, StreamMenu.Tile.MIC,
-                StreamMenu.Tile.STATS, StreamMenu.Tile.MORE), StreamMenu.tiles(true, true));
+                StreamMenu.Tile.QUIT_SESSION, StreamMenu.Tile.TOUCH_MODE, StreamMenu.Tile.KEYBOARD, StreamMenu.Tile.VOICE,
+                StreamMenu.Tile.MIC, StreamMenu.Tile.STATS, StreamMenu.Tile.MORE), StreamMenu.tiles(true, true, true));
     }
 
     @Test
     public void noQuitGameTileOutsidePlaynite() {
         // Bureau or Playnite Fullscreen: « Quitter la session » is the only way out (no duplicate)
-        List<StreamMenu.Tile> desktop = StreamMenu.tiles(false, true);
+        List<StreamMenu.Tile> desktop = StreamMenu.tiles(false, true, true);
         assertFalse(desktop.contains(StreamMenu.Tile.QUIT_GAME));
         assertEquals(Arrays.asList(StreamMenu.Tile.RESUME, StreamMenu.Tile.DISCONNECT, StreamMenu.Tile.QUIT_SESSION,
-                StreamMenu.Tile.TOUCH_MODE, StreamMenu.Tile.KEYBOARD, StreamMenu.Tile.MIC, StreamMenu.Tile.STATS,
-                StreamMenu.Tile.MORE), desktop);
+                StreamMenu.Tile.TOUCH_MODE, StreamMenu.Tile.KEYBOARD, StreamMenu.Tile.VOICE, StreamMenu.Tile.MIC,
+                StreamMenu.Tile.STATS, StreamMenu.Tile.MORE), desktop);
         // External display: the touch mode is imposed (Trackpad), no tile to switch it
-        assertFalse(StreamMenu.tiles(false, false).contains(StreamMenu.Tile.TOUCH_MODE));
+        assertFalse(StreamMenu.tiles(false, false, true).contains(StreamMenu.Tile.TOUCH_MODE));
+    }
+
+    @Test
+    public void noMicroNorVoiceTileWithoutTheMicroSent() {
+        // User, 2026-11-28: « Envoyer mon micro au PC hôte » off, the Micro and Bouton vocal tiles are not shown
+        List<StreamMenu.Tile> off = StreamMenu.tiles(true, true, false);
+        assertFalse(off.contains(StreamMenu.Tile.MIC));
+        assertFalse(off.contains(StreamMenu.Tile.VOICE));
+        assertTrue(off.contains(StreamMenu.Tile.KEYBOARD));
     }
 
     @Test
     public void plusStartsWithTheCommonEntriesThenAndroidOnes() {
-        List<StreamMenu.More> all = StreamMenu.more(true, true, true);
-        assertEquals(Arrays.asList(StreamMenu.More.CLIPBOARD, StreamMenu.More.SERVER_COMMANDS, StreamMenu.More.ZOOM,
-                StreamMenu.More.VOICE, StreamMenu.More.VOICE_MOVE, StreamMenu.More.ROTATE,
-                StreamMenu.More.ON_SCREEN_CONTROLLER, StreamMenu.More.SPECIAL_KEYS, StreamMenu.More.FULL_KEYBOARD,
-                StreamMenu.More.TOUCH_SENSITIVITY, StreamMenu.More.MENU_PILL), all);
-    }
-
-    @Test
-    public void plusDropsWhatDoesNotApply() {
-        List<StreamMenu.More> few = StreamMenu.more(false, false, false);
-        assertFalse(few.contains(StreamMenu.More.VOICE_MOVE));
-        assertFalse(few.contains(StreamMenu.More.ROTATE));
-        assertFalse(few.contains(StreamMenu.More.ON_SCREEN_CONTROLLER));
-        assertTrue(few.contains(StreamMenu.More.VOICE));
-        assertTrue(few.contains(StreamMenu.More.CLIPBOARD));
+        // User, 2026-11-28: Déplacer le bouton vocal always there; the voice button is a tile, the full keyboard
+        // the « Ouvrir le clavier » tile; rotate, zoom / pan, on-screen controller and special keys are gone
+        assertEquals(Arrays.asList(StreamMenu.More.CLIPBOARD, StreamMenu.More.SERVER_COMMANDS, StreamMenu.More.VOICE_MOVE,
+                StreamMenu.More.TOUCH_SENSITIVITY, StreamMenu.More.MENU_PILL), StreamMenu.more());
     }
 
     @Test
