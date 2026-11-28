@@ -320,7 +320,9 @@ def test_home_grid(bench):
 
     # A6: Réglages, the theme changed there, back: the focus is still on Réglages
     _key(c, "Up")
-    if _page_state(c)["focusId"] != "ns":
+    for _ in range(3):  # the header row: light / dark, Multi-écran, Mes PC, Réglages
+        if _page_state(c)["focusId"] == "ns":
+            break
         _key(c, "Right")
     assert _page_state(c)["focusId"] == "ns", f"header row: {_page_state(c)}"
     _key(c, "Enter")
@@ -348,7 +350,7 @@ def test_home_grid(bench):
         if _page_state(c)["focusId"] == "resume":
             break
         _key(c, "Up")
-        if _page_state(c)["focusId"] in ("nh", "ns"):
+        if _page_state(c)["focusId"] in ("nm", "nx", "nh", "ns"):
             _key(c, "Down", "Left")
     assert _page_state(c)["focusId"] == "resume", f"Reprendre not reached: {_page_state(c)}"
     _key(c, "Menu")
@@ -413,8 +415,12 @@ def test_hosts(bench):
     # M5: Mes PC opens on the card of the PC the home shows
     for _ in range(4):
         _key(c, "Up")
-    if _page_state(c)["focusId"] != "nh":
-        _key(c, "Left")
+    # the header row: light / dark, Multi-écran, Mes PC, Réglages (the closest centre may be any of them)
+    for _ in range(3):
+        fid = _page_state(c)["focusId"]
+        if fid == "nh":
+            break
+        _key(c, "Left" if fid == "ns" else "Right")
     assert _page_state(c)["focusId"] == "nh", _page_state(c)
     _key(c, "Enter")
     helpers.wait_page(c, "HostsView")

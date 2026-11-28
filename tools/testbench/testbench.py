@@ -44,7 +44,7 @@ def verdict(results, pytest_code):
     return EXIT_OK, lines
 
 
-def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), changed_since=None):
+def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), changed_since=None, only=None):
     """The desktop suite; with rerun_failed_once, the failed scenarios run once more into the same report (attempt
     2).  Exit code: see verdict() (0 all passed first time, 1 failure, 3 flaky), 4 = display off (nothing ran).  A summary block (FAIL / FLAKE
     lines) is printed at the end, besides report.md."""
@@ -56,7 +56,17 @@ def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), 
         print(f"testbench: LAV_TESTBENCH_SELFTEST must be one of {SELFTEST_MODES}, not {selftest!r}", file=sys.stderr)
         return EXIT_FAILED
     targets = None
-    if changed_since and not selftest:
+    if only and not selftest:
+        import selection
+        known = selection.scenario_files()
+        numbers = [n.strip() for n in only.split(",") if n.strip()]
+        unknown = [n for n in numbers if n not in known]
+        if unknown:
+            print(f"testbench: no scenario {unknown} (known: {', '.join(known)})", file=sys.stderr, flush=True)
+            return EXIT_FAILED
+        targets = selection.targets(numbers)
+        print(f"testbench: scenarios {', '.join(numbers)}", flush=True)
+    elif changed_since and not selftest:
         targets = _changed_targets(changed_since)
         if targets is None:
             return EXIT_FAILED
@@ -167,6 +177,9 @@ def main(argv=None):
     s.add_argument("--rerun-failed-once", action="store_true",
                    help="rerun each failed scenario once (the release gate uses it); both results stay in the "
                         "report, a pass on the rerun is shown as a FLAKE")
+    s.add_argument("--only", default=None, metavar="N,N",
+                   help="only these scenarios, by number (16,20,23): the useful ones for a change (user's rule: never "
+                        "the whole bench by habit; `select` lists those the changes since a release concern)")
     s.add_argument("--changed-since", default=None, metavar="REF",
                    help="only the scenarios that the changes since REF concern (selection.py); REF = a tag of "
                         "LavArtemis, or last-release (the last release tag of this channel)")
@@ -188,7 +201,7 @@ def main(argv=None):
                                              "from (after checking the newer mtimes are comment-only edits)")
     a = ap.parse_args(argv)
     if a.cmd == "run":
-        sys.exit(run_suite(a.keyword, a.report_dir, a.rerun_failed_once, a.pytest_args, a.changed_since))
+        sys.exit(run_suite(a.keyword, a.report_dir, a.rerun_failed_once, a.pytest_args, a.changed_since, a.only))
     if a.cmd == "select":
         sys.exit(0 if _changed_targets(a.since) is not None else 1)
     if a.cmd == "shots":

@@ -469,7 +469,9 @@ def update_dialog_text(c):
     while True:
         # The theme's dialog (LavOptions, prototype V8-13): « LavArtemis X est disponible », its note, its entries
         t = helpers.popup_texts(c)
-        if any(x.startswith("LavArtemis 9.9.") and "disponible" in x for x in t):
+        # its entries too: read during the opening animation, the dialog had its title and note in its frame but
+        # not yet its buttons (flake of 2026-11-28)
+        if any(x.startswith("LavArtemis 9.9.") and "disponible" in x for x in t) and len(t) >= 4:
             return " | ".join(t)
         assert time.time() < deadline, f"no update dialog; texts {helpers.texts(c)[-10:]}"
         time.sleep(0.2)

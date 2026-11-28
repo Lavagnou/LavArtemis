@@ -21,8 +21,8 @@ def test_a_changed_scenario_runs_itself():
 
 
 def test_what_everything_rests_on_runs_the_whole_suite():
-    for qt, bench in ((["app/testctl/testcontrol.cpp"], []), (["app/main.cpp"], []),
-                      ([], ["tools/testbench/client.py"]), ([], ["tools/testbench/scenarios/helpers.py"]),
+    for qt, bench in ((["app/testctl/testcontrol.cpp"], []),
+                      ([], ["tools/testbench/client.py"]),
                       ([], ["tools/testbench/fixtures/atlas-test/pc.json"])):
         assert selection.select(qt, bench)[0] == selection.ALL, (qt, bench)
 
@@ -92,3 +92,15 @@ def test_changes_that_cannot_be_listed_fail_the_gate(monkeypatch):
     monkeypatch.setattr(selection, "last_release_tag", lambda repo: (_ for _ in ()).throw(
         subprocess.CalledProcessError(128, "git", stderr="no tag")))
     assert testbench._changed_targets("last-release", out=lambda m: None) is None
+
+
+def test_only_runs_the_named_scenarios(monkeypatch, tmp_path):
+    import display
+    import testbench
+    monkeypatch.setattr(display, "display_state", lambda *a: display.ON)
+    monkeypatch.setattr(display, "kept_awake", lambda: __import__("contextlib").nullcontext())
+    ran = []
+    monkeypatch.setattr(testbench, "_pytest", lambda args, attempt: ran.append(args) or 0)
+    testbench.run_suite(report_dir=tmp_path, only="05b,22")
+    assert [pathlib.Path(p).name for p in ran[0][:2]] == ["test_05b_stream_input.py", "test_22_native_display.py"]
+    assert testbench.run_suite(report_dir=tmp_path, only="99") == testbench.EXIT_FAILED

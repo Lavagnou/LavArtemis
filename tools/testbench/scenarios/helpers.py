@@ -99,7 +99,11 @@ def open_hosts(c):
     st = c.wait_idle()
     if st["page"] != "HostsView":
         try:
-            click(c, "Mes PC")
+            # by its name: a narrow Ludique window shows the header buttons as icons only (no « Mes PC » text)
+            if st["page"] == "HomeView":
+                click(c, None, objectName="homeHostsButton")
+            else:
+                click(c, "Mes PC")
         except clientmod.ClientError as e:
             raise AssertionError(f"cannot open Mes PC ({e}); page {st['page']}, texts {texts(c)[-12:]}")
         wait_page(c, "HostsView")
@@ -244,7 +248,7 @@ SETTINGS_LIST_X_MAX = 324
 
 def open_settings(c):
     go_home(c)
-    c.click("Réglages")
+    c.click(objectName="homeSettingsButton")  # icons only in a narrow Ludique window
     wait_page(c, "SettingsView2")
 
 

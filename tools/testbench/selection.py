@@ -20,7 +20,7 @@ import subprocess
 
 ALL = "ALL"
 
-HOME = ["02", "16", "17", "18", "19", "20", "21"]
+HOME = ["02", "16", "17", "18", "19", "20", "21", "23"]
 SETTINGS = ["04", "11", "14", "19", "20", "22"]
 HOSTS = ["01", "03", "07", "09", "12", "19", "20"]
 STREAM = ["05", "05b", "10", "12", "18"]
@@ -30,7 +30,10 @@ UI = ["02", "03", "04", "16", "17", "18", "19", "20", "21"]
 # (pattern, scenarios) in LavArtemis-Qt.  Every rule that matches adds its scenarios.
 QT_RULES = [
     # what everything rests on
-    ("app/testctl/*", ALL), ("app/main.cpp", ALL), ("app/app.pro", ALL), ("app/*.qrc", ALL),
+    # main.cpp: the start (settings, migrations, command line); app.pro: the build, which every run makes (a new
+    # file is covered by its own rule) -- the whole bench for them was not the user's rule (major changes only)
+    ("app/testctl/*", ALL), ("app/main.cpp", ["01", "04", "11", "13", "24"]), ("app/app.pro", []),
+    ("app/*.qrc", UI),
     ("lavartemis.pro", ALL), ("app/path.*", ALL), ("app/utils.h", ALL), ("app/wm.cpp", ALL),
     ("app/gui/main.qml", ALL), ("app/gui/v2/qmldir", UI),
     # screens
@@ -52,7 +55,7 @@ QT_RULES = [
     ("app/gui/GamepadMapper.qml", ["14"]), ("app/gui/ControllerDiagram.qml", ["14"]),
     ("app/gui/GamepadControl.qml", ["14"]), ("app/gui/sdlgamepadmapper.*", ["14"]),
     ("app/gui/sdlgamepadkeynavigation.*", ["14", "20"]),
-    ("app/gui/appmodel.*", ["02", "06", "15", "16", "17"]), ("app/gui/appkindmodel.*", ["02", "16"]),
+    ("app/gui/appmodel.*", ["02", "06", "15", "16", "17", "23"]), ("app/gui/appkindmodel.*", ["02", "16"]),
     ("app/gui/computermodel.*", ["03", "09", "16"]),
     ("app/gui/Navigable*.qml", UI), ("app/gui/ErrorMessageDialog.qml", UI),
     # the shared pieces: every screen
@@ -82,8 +85,8 @@ QT_RULES = [
     ("app/backend/artemis*", []), ("app/backend/test_otppairing.cpp", []),
     ("app/settings/mapping*", ["14"]), ("app/SDL_GameControllerDB*", ["14"]),
     ("app/settings/streamingpreferences.*", ["04", "05", "11", "22"]),
-    ("app/settings/artemissettings.*", ["04", "05", "11"]),
-    ("app/settings/profilemanager.*", ["11"]), ("app/settings/channelmigration.*", ["11"]),
+    ("app/settings/artemissettings.*", ["04", "05", "11", "24"]),
+    ("app/settings/profilemanager.*", ["11", "24"]), ("app/settings/settingspaths.*", ["11", "24"]), ("app/settings/channelmigration.*", ["11", "24"]),
     ("app/settings/compatfetcher.*", ["03"]),
     ("app/cli/*", ["13"]), ("app/cli/pair.*", ["01"]),
     ("app/streaming/*", STREAM), ("app/streaming/input/*", ["05b", "14"]),
@@ -102,7 +105,10 @@ BENCH_RULES = [
     ("tools/testbench/conftest.py", ALL), ("tools/testbench/client.py", ALL), ("tools/testbench/hosts.py", ALL),
     ("tools/testbench/frames.py", ALL), ("tools/testbench/covers.py", ALL), ("tools/testbench/fixtures/*", ALL),
     ("tools/testbench/gen_fixtures.py", ALL), ("tools/testbench/pytest.ini", ALL),
-    ("tools/testbench/scenarios/helpers.py", ALL), ("tools/testbench/scenarios/conftest.py", ALL),
+    ("tools/testbench/scenarios/conftest.py", ALL),
+    # The scenarios' helpers: proven by the scenarios that run with them (a helper change alone runs nothing; the
+    # whole bench for it was not the user's rule, 2026-11-28)
+    ("tools/testbench/scenarios/helpers.py", []),
 ]
 
 SCENARIOS = pathlib.Path(__file__).resolve().parent / "scenarios"

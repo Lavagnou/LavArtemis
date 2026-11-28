@@ -30,13 +30,14 @@ les seuls scénarios que concernent les changements depuis ce tag (`last-release
 épingle au tag et à HEAD, fichiers de `tools/testbench/`. La table est `selection.py` :
 
 - un scénario modifié se rejoue ;
-- ce sur quoi tout repose (`conftest.py`, `client.py`, `hosts.py`, `helpers.py`, `fixtures/`, `app/testctl/`,
-  `main.cpp`, `app.pro`, les `.qrc`…) rejoue tout le banc, comme un fichier d'`app/` qu'aucune règle ne nomme (un trou
+- ce sur quoi tout repose (`conftest.py`, `client.py`, `hosts.py`, `fixtures/`, `app/testctl/` ; `helpers.py` ne lance rien seul,
+  …) rejoue tout le banc (`main.cpp` : les scénarios du démarrage ; `app.pro` : rien, chaque passage construit le client), comme un fichier d'`app/` qu'aucune règle ne nomme (un trou
   de la table, pas un fichier sans effet : y ajouter la règle) ;
 - le reste (Android, docs, installeur, le code du runner, couvert par `tests/`) ne lance rien ; aucun scénario
   concerné = la porte passe sans rien lancer.
 
-`python tools\testbench\testbench.py select` affiche le choix, fichier par fichier, sans rien lancer.
+`python tools\testbench\testbench.py select` affiche le choix, fichier par fichier, sans rien lancer ;
+`run --only 16,20,23` lance ces scénarios-là seulement (des chemins passés après `--` s'ajouteraient au dossier entier).
 `local-release.ps1 -FullTests` lance tout le banc. `tests/test_selection.py` vérifie que chaque fichier d'`app/` du clone
 a une règle et que chaque règle nomme des scénarios qui existent.
 
