@@ -44,7 +44,8 @@ def verdict(results, pytest_code):
     return EXIT_OK, lines
 
 
-def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), changed_since=None, only=None):
+def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), changed_since=None, only=None,
+              skip_passed=False):
     """The desktop suite; with rerun_failed_once, the failed scenarios run once more into the same report (attempt
     2).  Exit code: see verdict() (0 all passed first time, 1 failure, 3 flaky), 4 = display off (nothing ran).  A summary block (FAIL / FLAKE
     lines) is printed at the end, besides report.md."""
@@ -89,7 +90,7 @@ def run_suite(keyword=None, report_dir=None, rerun_failed_once=False, extra=(), 
         # Authorised by the user (2026-11-27), for the bench only: keep Windows from putting the display to sleep
         # while scenarios run (never turns on a display that is already off: checked just above), given back at the end.
         with display.kept_awake():
-            return _run_body(keyword, report_dir, rerun_failed_once, extra, selftest, targets)
+            return _run_body(keyword, report_dir, rerun_failed_once, extra, selftest, targets, skip_passed)
     return _run_body(keyword, report_dir, rerun_failed_once, extra, selftest)
 
 
@@ -117,13 +118,28 @@ def _changed_targets(since, out=lambda m: print(m, flush=True)):
     return selection.targets(picked)
 
 
-def _run_body(keyword, report_dir, rerun_failed_once, extra, selftest, targets=None):
+def _run_body(keyword, report_dir, rerun_failed_once, extra, selftest, targets=None, skip_passed=False):
     import datetime
     import report
     here = pathlib.Path(__file__).resolve().parent
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     report_dir = pathlib.Path(report_dir) if report_dir else here / "testbench-reports" / stamp
     paths = [str(here / "selftest")] if selftest else (targets or [str(here / "scenarios")])
+    env = None
+    if not selftest:
+        import passcache
+        # What the scenarios run on, fixed when the run begins: a pass is recorded against it (passcache)
+        env = passcache.environment()
+        if skip_passed:
+            todo, done = passcache.split(passcache.collect(paths, keyword), env)
+            if done:
+                print(f"testbench: {len(done)} scenario(s) already passed on this exact code, not run again:",
+                      *[f"  {d}" for d in done], sep="\n", flush=True)
+            if not todo:
+                print("", "=== testbench summary ===", "RESULT: PASSED (exit 0), every selected scenario had already "
+                      "passed on this code", sep="\n", flush=True)
+                return EXIT_OK
+            paths = todo
     args = paths + ["--report-dir", str(report_dir)] + (["-k", keyword] if keyword else [])
     code = _pytest(args + list(extra), 1)
     results, _started = report.load(report_dir)
@@ -147,6 +163,9 @@ def _run_body(keyword, report_dir, rerun_failed_once, extra, selftest, targets=N
             results, _started = report.load(report_dir)
             if display_went_off():
                 return EXIT_DISPLAY_OFF
+    if env is not None:
+        import passcache
+        passcache.record(results, env)
     exit_code, lines = verdict(results, code)
     name = {EXIT_OK: "PASSED", EXIT_FAILED: "FAILED", EXIT_FLAKY: "FLAKY"}[exit_code]
     print("", "=== testbench summary ===", *lines, f"RESULT: {name} (exit {exit_code}), report {report_dir}",
@@ -177,6 +196,8 @@ def main(argv=None):
     s.add_argument("--rerun-failed-once", action="store_true",
                    help="rerun each failed scenario once (the release gate uses it); both results stay in the "
                         "report, a pass on the rerun is shown as a FLAKE")
+    s.add_argument("--skip-passed", action="store_true",
+                   help="leave out the scenarios that already passed on this exact code (passcache.py)")
     s.add_argument("--only", default=None, metavar="N,N",
                    help="only these scenarios, by number (16,20,23): the useful ones for a change (user's rule: never "
                         "the whole bench by habit; `select` lists those the changes since a release concern)")
@@ -201,7 +222,8 @@ def main(argv=None):
                                              "from (after checking the newer mtimes are comment-only edits)")
     a = ap.parse_args(argv)
     if a.cmd == "run":
-        sys.exit(run_suite(a.keyword, a.report_dir, a.rerun_failed_once, a.pytest_args, a.changed_since, a.only))
+        sys.exit(run_suite(a.keyword, a.report_dir, a.rerun_failed_once, a.pytest_args, a.changed_since, a.only,
+                           a.skip_passed))
     if a.cmd == "select":
         sys.exit(0 if _changed_targets(a.since) is not None else 1)
     if a.cmd == "shots":

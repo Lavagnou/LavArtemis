@@ -26,12 +26,14 @@
     gate (python tools\testbench\testbench.py run --suite desktop --rerun-failed-once --changed-since last-release)
     runs only the scenarios that the changes since the last release of this channel concern: the client between
     the commits desktop/ points to, and the bench itself (table: tools\testbench\selection.py; user's rule of
-    2026-11-28, never the whole bench by habit). It stops the release on
+    2026-11-28, never the whole bench by habit), and of those only the ones that have not passed yet on this exact
+    code (--skip-passed, tools\testbench\passcache.py: a scenario that passed is never run twice). It stops the
+    release on
     exit 1 (a scenario fails), 3 (FLAKY: one passed only on its rerun), 4 (display off: it needs the display
     on, the script does not turn it on) or any other code (runner error). Report: tools\testbench\testbench-reports\.
 
 .PARAMETER FullTests
-    Run every scenario of the testbench, not only those the changes concern.
+    Run every scenario of the testbench, not only those the changes concern, passed ones included.
 
 .PARAMETER NoPublish
     Build and collect the files in dist\, but do not tag or publish.
@@ -78,7 +80,7 @@ if ($SkipTests) {
     Write-Host "WARNING: -SkipTests: the desktop testbench did NOT run for this release." -ForegroundColor Yellow
 } else {
     $testArgs = @("run", "--suite", "desktop", "--rerun-failed-once")
-    if (-not $FullTests) { $testArgs += @("--changed-since", "last-release") }
+    if (-not $FullTests) { $testArgs += @("--changed-since", "last-release", "--skip-passed") }
     Write-Host "Testbench: python tools\testbench\testbench.py $($testArgs -join ' ')" -ForegroundColor Cyan
     $reports = Join-Path $repo "tools\testbench\testbench-reports"
     $prevEncoding = $null
