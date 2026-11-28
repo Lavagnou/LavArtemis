@@ -390,8 +390,9 @@ def open_quick_menu(c):
 # The confirmation of « Quitter la session » in the V8 menu (its note; the title is « Quitter <app> ? »)
 QUIT_CONFIRM = "Assure-toi d’avoir sauvegardé"
 # The in-game menu's tiles that are always there (menu workshop of 2026-11-26, PC): Reprendre, Déconnecter,
-# [Quitter {jeu}: a game inside Playnite], Quitter la session, [Passer en trackpad / multitouch: a touch screen], Micro,
-# Libérer la souris et le clavier, Statistiques de performance, Plus.  « Micro » reads « Micro non envoyé » while the
+# [Quitter {jeu}: a game inside Playnite], Quitter la session, [Passer en trackpad / multitouch: a touch screen], [Micro:
+# « Envoyer mon micro au PC hôte » on], Libérer la souris et le clavier, Statistiques de performance, Plus.  « Micro »
+# reads « Micro non envoyé » while the
 # micro is not sent.
 QUICK_MENU_TILES = ["Reprendre", "Déconnecter", "Quitter la session", "Libérer la souris et le clavier",
                     "Statistiques de performance", "Plus"]

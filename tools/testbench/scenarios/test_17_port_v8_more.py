@@ -3,7 +3,7 @@
 S1 « Reprendre » / « Rejoindre » (choice 23): another device streams from the PC (LavApollo
    OtherClientsConnected, faked by POST /api/test/session) -> the Scène says « Rejoindre »; nobody -> « Reprendre ».
 S2 the in-game menu in tiles, laid out in the menu workshop of 2026-11-26: Reprendre, Déconnecter, Quitter la session,
-   Micro (« Micro non envoyé » greyed while the micro is not sent, V8-61), Libérer la souris et le clavier,
+   Micro (only with « Envoyer mon micro au PC hôte » on, 2026-11-28; none here), Libérer la souris et le clavier,
    Statistiques de performance, Plus, in that order; no « Quitter Bureau » (only a game inside Playnite has its
    « Quitter {jeu} », scenario 6), none of the retired entries (Envoyer des touches…); « Plus » lists Plein écran /
    fenêtre, Presse-papiers, Commandes du PC hôte, Zoom, Réduire la fenêtre, Capturer le clavier, Comportement de la
@@ -50,7 +50,8 @@ def test_s2_ingame_menu_tiles(bench):
     qm = helpers.open_quick_menu(c)
     helpers.assert_quick_menu_tiles(c, qm)
     helpers.wait_quick_text(c, "Plus", qm)
-    tiles = ["Reprendre", "Déconnecter", "Quitter la session", "Micro non envoyé", "Libérer la souris et le clavier",
+    # « Envoyer mon micro au PC hôte » off (the default): no Micro tile (user, 2026-11-28)
+    tiles = ["Reprendre", "Déconnecter", "Quitter la session", "Libérer la souris et le clavier",
              "Statistiques de performance", "Plus"]
     items = {t: helpers.find(c, t, window=qm) for t in tiles}
     assert all(items.values()), {t: bool(v) for t, v in items.items()}
@@ -58,6 +59,7 @@ def test_s2_ingame_menu_tiles(bench):
     order = [by_item[id(i)] for i in helpers.in_reading_order([items[t][0] for t in tiles])]
     assert order == tiles, f"tiles in the order {order}"
     shown = helpers.texts(c, window=qm)
+    assert not [t for t in shown if t.startswith("Micro")], f"a Micro tile with the micro off: {shown}"
     assert not [t for t in shown if t.startswith("Quitter ") and t != "Quitter la session"], \
         f"a « Quitter {{app}} » tile for the Bureau: {shown}"
     retired = [t for t in helpers.QUICK_MENU_RETIRED if t in shown]
