@@ -372,7 +372,12 @@ Design : `docs/superpowers/specs/2026-11-23-android-ui-v2-design.md` (+ `…-cod
 > - **Bibliothèque** : `LibraryScreen` = une mise en page par thème (Braise grille 6 + fiche, Affiche liste numérotée
 >   avec **fenêtre de 8 lignes** à la manette, Ludique grille 8 + barre), RecyclerView (jaquettes chargées à
 >   l'affichage), D-pad par `V2Activity.onV2Move` ; filtres et « joué hier » dans `LibraryModel` (= desktop), LB / RB
->   = filtre suivant.
+>   = filtre suivant. ⚠️ **Chaque poll du PC rebinde la bibliothèque** (`LibraryActivity.refresh` → `bind` →
+>   `notifyDataSetChanged`) : l'adaptateur a des **ids stables** (l'appId) pour que le jeu choisi garde sa vue et le
+>   focus, et un focus perdu malgré tout revient sur ce jeu (`refocusAfterLayout`). Avant (2026-11-28), le focus
+>   tombait sur « Tous » ou le titre en haut à chaque poll, et la fenêtre d'Affiche qui glissait rendait le focus à
+>   l'ancien jeu (son écouteur réécrivait `focus` : un compteur `focusRequest` et `refocusPending` l'en empêchent).
+>   `LibraryNavigationTest` (dans une vraie fenêtre : une vue détachée n'exécute jamais ses `post`).
 > - **Mes PC** (V8-36 à 42, 65) : `HostsScreen` aux mesures du prototype (`HomeLayout`, carte 400, colonnes
 >   min(5, max(3, PC + 1)) bornées par la largeur), icône par type (`hostFormFactor`, tour par défaut), ligne « Tour ·
 >   réseau filaire · 4 ms » (`HostCards.meta`, les parties inconnues sont omises), « En cours : {jeu} dans Playnite »,

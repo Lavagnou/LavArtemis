@@ -554,10 +554,16 @@ public final class LibraryScreen {
     }
 
     private void reloadList() {
+        // A game had the focus: it keeps it (every poll of the PC binds the library again; the rebuilt rows lost
+        // the focus, which fell on « Tous » or the title at the top -- user, 2026-11-28)
+        boolean hadFocus = grid.hasFocus();
         list = filters.isEmpty() ? Collections.<NvApp>emptyList() : LibraryModel.list(model, filters.get(filter));
         focus = Math.max(0, Math.min(focus, list.size() - 1));
         windowStart = windowed() ? LibraryModel.windowStart(focus, list.size()) : 0;
         adapter.notifyDataSetChanged();
+        if (hadFocus && !list.isEmpty()) {
+            refocusAfterLayout(focus - windowStart);
+        }
         bindCount();
         boolean empty = list.isEmpty();
         Ui.setVisible(emptyCard, empty && model != null);
@@ -733,6 +739,7 @@ public final class LibraryScreen {
             return;
         }
         focus = Math.max(0, Math.min(index, list.size() - 1));
+        focusRequest++;
         boolean changed = false;
         if (windowed()) {
             int start = LibraryModel.windowStart(focus, list.size());
@@ -749,13 +756,60 @@ public final class LibraryScreen {
         if (vh != null && !changed) {
             vh.itemView.requestFocus();
         } else {
-            grid.post(() -> {
-                RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(pos);
-                if (h != null) {
-                    h.itemView.requestFocus();
-                }
-            });
+            refocusAfterLayout(pos);
         }
+    }
+
+    /**
+     * The game at this adapter position takes the focus once the grid is laid out again (after a data change, a
+     * scroll to a row not yet built, Affiche's window that slides). Only if the focus is still `focus`: a later move
+     * wins over an older request.
+     */
+    private void refocusAfterLayout(final int pos) {
+        final int wanted = focus;
+        final int request = focusRequest;
+        refocusPending = true;
+        grid.post(() -> {
+            // A newer focusIndex() wins. Not `focus` itself: when Affiche's window slides, the grid first gives
+            // the focus back to the game that had it, whose focus listener rewrote `focus`, and the move was lost
+            if (request != focusRequest || pos < 0) {
+                return;
+            }
+            refocusPending = false;
+            RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(pos);
+            if (h != null) {
+                if (focus != wanted) {
+                    focus = wanted;
+                    bindPick();
+                }
+                View target = focusTarget(h.itemView);
+                if (!target.hasFocus()) {
+                    target.requestFocus();
+                }
+            }
+        });
+    }
+
+    /** Counts focusIndex() calls: a posted refocus only applies if no newer one came */
+    private int focusRequest;
+    /** A refocus is posted: the focus the grid gives back meanwhile (the old game) is not the user's pick */
+    private boolean refocusPending;
+
+    /** The view of a row or tile that takes the focus (Affiche: the button inside the row) */
+    private static View focusTarget(View item) {
+        if (item.isFocusable()) {
+            return item;
+        }
+        if (item instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) item;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.isFocusable()) {
+                    return c;
+                }
+            }
+        }
+        return item;
     }
 
     public boolean requestInitialFocus() {
@@ -825,6 +879,17 @@ public final class LibraryScreen {
     // ---- tiles ----------------------------------------------------------------------------------------
 
     private final class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        Adapter() {
+            // A row is its game: across notifyDataSetChanged (every refresh, Affiche's window) the focused game keeps
+            // its view and the focus, instead of every view being rebound and the focus dropped
+            setHasStableIds(true);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            int index = position + windowStart;
+            return index >= 0 && index < list.size() ? list.get(index).getAppId() : RecyclerView.NO_ID;
+        }
 
         @Override
         public int getItemCount() {
@@ -891,7 +956,7 @@ public final class LibraryScreen {
                 return true;
             });
             focusable.setOnFocusChangeListener((x, has) -> {
-                if (has && focus != index) {
+                if (has && focus != index && !refocusPending) {
                     focus = index;
                     bindPick();
                 }
