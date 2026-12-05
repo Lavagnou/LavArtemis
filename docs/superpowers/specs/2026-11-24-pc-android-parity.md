@@ -176,7 +176,7 @@ Les textes qui nomment l'appareil restent différents exprès : « suit le mode 
   dans les préférences de base ; les profils enregistrés le perdent au chargement, la valeur du profil actif
   devient la valeur commune (rien n'est perdu).
 - **« Quitter l'appli sur le PC distant à la fin »** (page PC, mêmes textes, même règle que le PC :
-  `utils/StreamEndPolicy`).
+  `utils/StreamEndPolicy`). Jamais pour le Bureau, des deux côtés (2026-12-05 : « Déconnecter » fermait sa session).
 - **Tutoiement** : `app/src/dev/res/values-fr/strings_tu.xml` remplace pour la Dev les chaînes au « vous »
   qu'elle affiche (mise à jour, « Tu veux vraiment quitter ? », erreurs de connexion, micro, benchmark…).
 - Raccourci HDR (Win+Alt+B) retiré d'« Envoyer des touches ».

@@ -3797,9 +3797,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // we prevent another thread from starting a connection before and
             // during the process of stopping this one.
             // « Quitter la session », or « Quitter l'appli sur le PC distant à la fin » after a
-            // stream that ended normally (StreamEndPolicy, the desktop's rule)
+            // stream that ended normally (StreamEndPolicy, the desktop's rule), never the Bureau's
             final boolean quitHostApp = StreamEndPolicy.quitHostApp(quitOnStop, prefConfig.quitAppAfter,
-                    unexpectedTermination, benchmarkRun != null, restartRequested);
+                    unexpectedTermination, benchmarkRun != null, restartRequested,
+                    StreamEndPolicy.isDesktopApp(appName));
             new Thread() {
                 public void run() {
                     conn.stop();

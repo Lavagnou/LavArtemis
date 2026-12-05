@@ -1,7 +1,8 @@
 """Scenario 10: the life of a streaming session and the in-game menu, engine side.
 
 S1 host display change mid-session: the client reconnects with a *resume* at the new mode, never quits the app on the
-   host (even with « Quitter l'appli sur le PC distant à la fin »), and shows that it reconnects.
+   host (even with « Quitter l'appli sur le PC distant à la fin »), and shows that it reconnects. « Déconnecter » then
+   leaves the Bureau running on the PC: that setting never closes the Bureau (user, 2026-12-05).
 S2 no reconnect loop: a stream launched with a virtual display reconnects at most once to the host display's mode.
 S3 failures: a launch the host refuses (French error, client alive, the next launch works); a quit the host refuses
    (« Le jeu en cours n'a pas été lancé par ce PC… »).
@@ -18,6 +19,8 @@ S10 « Retenir le mode tactile choisi en jeu » (fake touchscreen, LAV_TEST_TOUC
    command line: the touch mode chosen in the menu is kept, the command line's own overrides (--bitrate) are not.
 S11 the shortcuts that end a stream: Ctrl+Alt+Shift+Q = « Déconnecter » (the app keeps running on the PC, the client
    goes home), Ctrl+Alt+Shift+E = « Quitter la session » (the app is quit on the PC, the client goes home, alive).
+S12 « Quitter l'appli sur le PC distant à la fin » still closes an app that is not the Bureau (Playnite Fullscreen)
+   on « Déconnecter ».
 
 Fake PC capabilities used (LavApollo test host mode): `request` events (launch / resume / cancel and their
 parameters), /api/test/display, /api/test/fail, /api/test/terminate, /api/test/clipboard, server_cmd in pc.json."""
@@ -230,13 +233,14 @@ def test_s1_display_change_resumes_without_quitting(bench):
     stream_runs(c, 6, "after the reconnection")
     assert c.state()["session"]["restarts"] == restarts + 1
 
-    # « Déconnecter » now: the stream ended normally, « Quitter l'appli… à la fin » quits the app this time
+    # « Déconnecter » now: the stream ended normally, but the Bureau is never closed by « Quitter l'appli… à la fin »
+    # (user, 2026-12-05: « ça quitte la session au lieu de juste la déconnecter »). The Android client takes 1 s
+    # before quitting: the desktop none; 4 s leave room for both
     menu_entry(c, "Déconnecter")
     wait_home(c, "after « Déconnecter »")
-    deadline = time.time() + 10
-    while not requests(atlas, "cancel") and time.time() < deadline:
-        time.sleep(0.3)
-    assert requests(atlas, "cancel"), "« Quitter l'appli sur le PC distant à la fin » did not quit the app"
+    time.sleep(4)
+    assert not requests(atlas, "cancel"),         f"« Déconnecter » quit the Bureau on the PC: {[r['request'] for r in requests(atlas)]}"
+    helpers.wait_text(c, "Reprendre", timeout=15)
 
 
 def test_s2_virtual_display_reconnects_at_most_once(bench):
@@ -582,6 +586,17 @@ def test_s10_touch_mode_kept_command_line_not_saved(bench):
 
 
 # ---------------------------------------------------------------- S11: Ctrl+Alt+Shift+Q / E
+
+def test_s12_quit_after_closes_other_apps(bench):
+    atlas, c = setup(bench, settings=[("quitAppAfter", True)])
+    helpers.launch(c, "Playnite Fullscreen")
+    menu_entry(c, "Déconnecter")
+    wait_home(c, "after « Déconnecter »")
+    deadline = time.time() + 10
+    while not requests(atlas, "cancel") and time.time() < deadline:
+        time.sleep(0.3)
+    assert requests(atlas, "cancel"), "« Quitter l'appli sur le PC distant à la fin » did not quit Playnite Fullscreen"
+
 
 def test_s11_quit_shortcuts(bench):
     atlas, c = setup(bench)

@@ -703,7 +703,11 @@ d'un texte ou d'un réglage commun). Repères Android :
   `quitAppAfter` du desktop) : `utils/StreamEndPolicy` décide dans `Game.stopConnection()` — toujours avec
   « Quitter la session », sinon seulement si le stream a fini normalement (`unexpectedTermination` posé par
   `connectionTerminated` / `stageFailed`), jamais pendant un benchmark ni pour la reconnexion qui suit un
-  changement d'écran du PC (`restartRequested`).
+  changement d'écran du PC (`restartRequested`). ⚠️ **Jamais le Bureau** (`StreamEndPolicy.isDesktopApp`, desktop :
+  `AppModel::kindOf` dans `DeferredSessionCleanupTask`, 2026-12-05) : le réglage ferme un **jeu** ; avec lui, chaque
+  « Déconnecter » du Bureau envoyait un `/cancel`, et LavApollo fermait la session et son écran virtuel (journal de
+  l'hôte : « Session pausing for app [Desktop] » suivi de « Virtual Display removed », qui ne vient que de
+  `terminate()`). « Quitter la session » ferme toujours le Bureau. Banc : scénario 10, S1 et S12.
 - **Presse-papiers** (`smartClipboardSync` / « Synchroniser le presse-papiers ») : envoyé au début du stream, récupéré
   sur « Déconnecter », à la demande dans le menu en jeu, mêmes messages ; le desktop envoie en plus une copie faite
   pendant le stream (détails : `desktop/CLAUDE.md`, « Session et menu en jeu »).
